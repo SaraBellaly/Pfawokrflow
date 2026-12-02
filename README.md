@@ -8,11 +8,17 @@ Automatisation du traitement des demandes de financement : soumission, OCR, extr
 
 ### Tests unitaires (sans Docker)
 
+Prérequis : **Python 3.11 ou plus** (voir `requires-python` dans `pyproject.toml`). Sur macOS, le `python3` du système est souvent en 3.9 : utiliser par exemple `python3.11` installé via Homebrew.
+
 ```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -m pytest
 python tools/gen_fixtures.py --check
 ```
+
+`requirements-dev.txt` inclut `requirements.txt` : les tests d'import de l'infrastructure ont besoin des dépendances d'exécution (SQLAlchemy, pgvector, FastAPI, Celery).
 
 ### Infrastructure complète (Docker)
 
@@ -33,6 +39,20 @@ Services lancés :
 alembic upgrade head
 ```
 
+## Box 1 : identité, échanges client et formulaire
+
+La Box 1 traite un programme de subvention **fictif**, sur données synthétiques uniquement. Voir [docs/box1.md](docs/box1.md).
+
+```bash
+python tools/download_face_models.py                   # une fois, pour le mode réel
+python tools/run_box1_demo.py                          # démo locale sur http://localhost:8010
+python tools/eval_box1.py --out docs/box1-evaluation.json
+```
+
+## Box 2 : agent Intake
+
+Lecture du bilan et du devis, relances et routage R1 à R9 sur le dossier transmis par la Box 1. Voir [docs/box2.md](docs/box2.md).
+
 ## Tests
 
 `pytest` est configuré dans `pyproject.toml`, avec `packages/` ajouté au chemin d'import. Les tests vérifient :
@@ -50,10 +70,12 @@ alembic upgrade head
 | [packages/core/models.py](packages/core/models.py) | Modèles Pydantic v2 et paramètres de cadrage |
 | [packages/db/](packages/db/) | Couche base de données : modèles SQLAlchemy, engine async, calcul de hash d'audit |
 | [packages/api/](packages/api/) | Application FastAPI (config, routeurs, healthcheck) |
+| [packages/box1/](packages/box1/) | Box 1 : scan de pièce, vérification faciale, portail client, formulaire |
+| [packages/box2/](packages/box2/) | Box 2 : agent Intake (extraction, routage, relances) |
+| [config/funds/](config/funds/) | Profils de fonds (subvention fictive) |
 | [packages/worker/](packages/worker/) | Worker Celery (tâches OCR et extraction, stubs) |
 | [alembic/](alembic/) | Migrations : schéma initial + table d'audit append-only avec triggers |
-| [fixtures/dossiers/](fixtures/dossiers/) | 23 dossiers de test **fictifs** |
-| [fixtures/open-questions/](fixtures/open-questions/) | Fixtures-questions sans routage attendu |
+| [fixtures/dossiers/](fixtures/dossiers/) | 27 dossiers de test **fictifs** |
 | [tools/](tools/) | `gen_fixtures.py` : générateur des fixtures |
 | [tests/](tests/) | Tests unitaires |
 | [docker-compose.yml](docker-compose.yml) | Orchestration des services |

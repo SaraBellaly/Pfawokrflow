@@ -95,6 +95,7 @@ class DossierStatus(str, Enum):
     AWAITING_DOCUMENTS = "awaiting_documents"
     UNDER_REVIEW = "under_review"
     PENDING_HUMAN_REVIEW = "pending_human_review"
+    READY_FOR_ANALYSIS = "ready_for_analysis"  # validé par l'Intake : passe à l'étape suivante
     APPROVED = "approved"
     REJECTED = "rejected"
 
@@ -141,13 +142,13 @@ class RoutingDecision(str, Enum):
 
 
 class DecisionType(str, Enum):
-    """Types de décision. L'agent ne peut produire que AUTO_APPROVE ou ESCALATE (Q7)."""
+    """Types de décision. L'agent transmet, escalade ou demande des pièces ; il ne rejette jamais (Q7)."""
 
-    AUTO_APPROVE = "auto_approve"
+    AUTO_FORWARD = "auto_forward"            # dossier simple transmis à l'étape suivante (décision équipe)
     ESCALATE = "escalate"
     HUMAN_APPROVE = "human_approve"
     HUMAN_REJECT = "human_reject"
-    REQUEST_DOCUMENTS = "request_documents"  # auteur non tranché (Q15) : accepté pour agent et humain
+    REQUEST_DOCUMENTS = "request_documents"  # Q15 tranchée : produit par l'agent
 
 
 class AuthorType(str, Enum):
@@ -157,14 +158,12 @@ class AuthorType(str, Enum):
     HUMAN = "human"
 
 
-#: Q7 (provisoire) : l'agent n'approuve qu'avec auto_approve et ne rejette jamais.
-#: request_documents : auteur non tranché (Q15), donc accepté pour les deux auteurs.
+#: Q7 : l'agent ne rejette jamais. Un dossier simple est transmis (auto_forward), pas approuvé.
+#: Q15 (tranchée) : seul l'agent produit request_documents.
 AGENT_DECISION_TYPES: frozenset[DecisionType] = frozenset(
-    {DecisionType.AUTO_APPROVE, DecisionType.ESCALATE, DecisionType.REQUEST_DOCUMENTS}
+    {DecisionType.AUTO_FORWARD, DecisionType.ESCALATE, DecisionType.REQUEST_DOCUMENTS}
 )
-HUMAN_DECISION_TYPES: frozenset[DecisionType] = frozenset(
-    {DecisionType.HUMAN_APPROVE, DecisionType.HUMAN_REJECT, DecisionType.REQUEST_DOCUMENTS}
-)
+HUMAN_DECISION_TYPES: frozenset[DecisionType] = frozenset({DecisionType.HUMAN_APPROVE, DecisionType.HUMAN_REJECT})
 
 
 class AuditEventType(str, Enum):
@@ -181,6 +180,14 @@ class AuditEventType(str, Enum):
     ESCALATED_TO_HUMAN = "escalated_to_human"
     DECISION_RECORDED = "decision_recorded"
     STATUS_CHANGED = "status_changed"
+    IDENTITY_DOCUMENT_SCANNED = "identity_document_scanned"
+    FACE_VERIFICATION_COMPLETED = "face_verification_completed"
+    IDENTITY_REVIEW_COMPLETED = "identity_review_completed"
+    DOCUMENTS_SENT_TO_CLIENT = "documents_sent_to_client"
+    CLIENT_RESPONSE_RECEIVED = "client_response_received"
+    APPLICATION_FORM_COMPLETED = "application_form_completed"
+    APPLICATION_REVIEW_COMPLETED = "application_review_completed"
+    INTAKE_HANDOFF_CREATED = "intake_handoff_created"
 
 
 class Currency(str, Enum):
@@ -297,10 +304,12 @@ class Dossier(StrictModel):
         if len(ids) != len(set(ids)):
             raise ValueError("piece_id en double dans le dossier")
         decision = self.final_decision
-        if self.status is DossierStatus.APPROVED and (
-            decision is None or decision.decision_type not in {DecisionType.AUTO_APPROVE, DecisionType.HUMAN_APPROVE}
+        if self.status is DossierStatus.READY_FOR_ANALYSIS and (
+            decision is None or decision.decision_type not in {DecisionType.AUTO_FORWARD, DecisionType.HUMAN_APPROVE}
         ):
-            raise ValueError("un dossier approved exige une décision auto_approve ou human_approve")
+            raise ValueError("un dossier ready_for_analysis exige une décision auto_forward ou human_approve")
+        if self.status is DossierStatus.APPROVED and (decision is None or decision.decision_type is not DecisionType.HUMAN_APPROVE):
+            raise ValueError("un dossier approved exige une décision human_approve")
         if self.status is DossierStatus.REJECTED and (
             decision is None or decision.decision_type is not DecisionType.HUMAN_REJECT
         ):

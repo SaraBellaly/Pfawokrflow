@@ -105,9 +105,9 @@ def build(n, scenario, description, legal_name, rep, country, amount, created, d
         expected = {"pieces": exp_pieces, "missing_pieces": list(missing)}  # pas de routage attendu
     else:
         if routing is None:
-            status, decision = "awaiting_documents", None
+            status, decision = "awaiting_documents", "request_documents"  # Q15 : relance = décision de l'agent
         elif routing == "simple":
-            status, decision = "approved", "auto_approve"
+            status, decision = "ready_for_analysis", "auto_forward"  # simple : étape suivante, pas approbation
         else:
             status, decision = "pending_human_review", "escalate"
         expected = {"pieces": exp_pieces, "missing_pieces": list(missing), "routing": routing,
@@ -150,7 +150,7 @@ simple = [
     (6, "Paysages Zêta (FICTIF) SRL", "Léa FICTIF-ZETA", "BE", 12000, 98000, 12400),
 ]
 for n, name, rep, c, amt, rev, ttc in simple:
-    build(n, "complete_simple", "Dossier complet, cohérent, sous le seuil : approbation automatique.",
+    build(n, "complete_simple", "Dossier complet, cohérent, sous le seuil : transmis automatiquement à l'étape suivante.",
           name, rep, c, amt, f"2026-10-0{n}T08:30:00Z", full(n, name, rep, c, rev, ttc), "simple", ["R9"])
 name, rep = "Imprimerie Epsilon (FICTIF) SAS", "Hugo FICTIF-EPSILON"
 build(5, "complete_simple", "Dossier complet avec justificatif de domicile optionnel fourni.",
@@ -214,9 +214,8 @@ build(17, "sensitive_list", "Client présent sur la liste sensible fictive (corr
       name, rep, "FR", 16000, "2026-10-17T11:00:00Z", full(17, name, rep, "FR", 170000, 16000), "sensitive", ["R1"])
 # Nom identique caractère pour caractère à une entrée de la liste, sans client_id.
 name, rep = "Négoce Sigma (FICTIF) SARL", "Nathan FICTIF-SIGMA"
-build(18, "sensitive_list", "Teste un nom identique, caractère pour caractère, à une entrée de la liste "
-      "sensible fictive (entrée sans client_id). Cette fixture n'est liée à aucune règle de comparaison "
-      "des noms (Q16, non tranchée).",
+build(18, "sensitive_list", "Nom identique à une entrée de la liste sensible fictive sans client_id : "
+      "correspondance par nom normalisé (Q16, option C).",
       name, rep, "BE", 11000, "2026-10-18T11:00:00Z", full(18, name, rep, "BE", 125000, 11000), "sensitive", ["R1"])
 
 # --- Incohérences ---------------------------------------------------------------
@@ -241,23 +240,14 @@ name, rep = "Érable Psi (FICTIF) Inc.", "Maya FICTIF-PSI"
 build(23, "edge_country_out_of_scope", "Client établi dans un pays hors périmètre (CA) : escalade.",
       name, rep, "CA", 17000, "2026-10-23T09:00:00Z", full(23, name, rep, "CA", 190000, 17000), "sensitive", ["R2"])
 
-# DOS-FICT-024 (pièce manquante + montant élevé) : retirée des dossiers, car elle dépend de Q12.
-# Elle est remplacée par la fixture-question Q12-FICT-001 ci-dessous, sans routage attendu.
+# Q12 tranchée : un dossier incomplet est d'abord mis en attente des pièces, même s'il
+# déclenche aussi R1, R2 ou R3 (ancienne fixture-question Q12-FICT-001).
 name, rep = "Énergie Oméga (FICTIF) SAS", "Rayan FICTIF-OMEGA"
-build(901, "open_question", "Bilan manquant (0 relance) ET montant élevé (90 000 €). Le résultat dépend "
-      "de Q12 : aucun routage attendu tant que la question n'est pas tranchée.",
+build(24, "missing_piece_with_high_amount", "Bilan manquant (0 relance) et montant élevé (90 000 €) : "
+      "attente des pièces d'abord (Q12). R3 sera évaluée quand le dossier sera complet.",
       name, rep, "FR", 90000, "2026-10-24T09:00:00Z",
-      without(full(901, name, rep, "FR", 900000, 90000), "balance_sheet"),
-      None, [], missing=["balance_sheet"],
-      question={"fixture_id": "Q12-FICT-001", "id": "Q12",
-                "text": "Un dossier incomplet qui déclenche aussi R1, R2 ou R3 est-il escaladé "
-                        "immédiatement ou mis d'abord en attente des pièces ?",
-                "options": [
-                    {"label": "A : escalade immédiate", "routing": "sensitive",
-                     "status": "pending_human_review", "triggered_rules": ["R3"]},
-                    {"label": "B : attente des pièces d'abord", "routing": None,
-                     "status": "awaiting_documents", "triggered_rules": ["R4"]},
-                ]})
+      without(full(24, name, rep, "FR", 900000, 90000), "balance_sheet"),
+      None, ["R4"], missing=["balance_sheet"])
 # DOS-FICT-025 (pièce d'identité expirée, ancien R8) : retirée, règle hors MVP.
 
 name, rep = "Cartonnerie Bet (FICTIF) SARL", "Samy FICTIF-BET"
@@ -265,6 +255,26 @@ docs = full(26, name, rep, "MA", 230000, 23000)
 docs[1] = balance(name, 2025, 230000, 18400, 80500, 57500, overrides={"net_income": ("18400.00", 0.80)})
 build(26, "edge_confidence_equal_threshold", "Résultat net lu avec une confiance de 0,80 exactement : lisible (borne stricte), dossier simple.",
       name, rep, "MA", 23000, "2026-10-26T09:00:00Z", docs, "simple", ["R9"])
+
+# --- Comparaison des noms (Q16, option C) -----------------------------------------
+name, rep = "Atelier Oméga (FICTIF) SARL", "Ilyes FICTIF-OMEGA"
+docs = full(27, name, rep, "MA", 210000, 20000)
+docs[1] = balance("ATELIER OMEGA (FICTIF) S.A.R.L.", 2025, 210000, 16800, 73500, 52500)
+build(27, "name_normalization", "Raison sociale écrite différemment sur le bilan (majuscules, accents, "
+      "S.A.R.L.) : même entreprise après normalisation, dossier simple.",
+      name, rep, "MA", 20000, "2026-10-27T09:00:00Z", docs, "simple", ["R9"])
+
+name, rep = "Verrerie Kappa (FICTIF) SARL", "Lina FICTIF-KAPPA"
+docs = full(28, name, rep, "FR", 220000, 21000)
+docs[2] = quote(28, SUP, "Verrerie Kappa (FICTIF) SAS", "2026-09-15", 21000)
+build(28, "legal_form_mismatch", "Même nom sur le devis mais forme juridique différente (SAS au lieu de SARL) : "
+      "incohérence, escalade.",
+      name, rep, "FR", 21000, "2026-10-28T09:00:00Z", docs, "sensitive", ["R7"])
+
+name, rep = "Negoce Sigma (FICTIF) S.A.R.L.", "Ali FICTIF-SIGMA"
+build(29, "sensitive_list", "Variante d'écriture d'un nom de la liste sensible (sans accent, S.A.R.L.) : "
+      "même nom normalisé, escalade.",
+      name, rep, "BE", 12000, "2026-10-29T09:00:00Z", full(29, name, rep, "BE", 130000, 12000), "sensitive", ["R1"])
 
 # --- Liste sensible fictive --------------------------------------------------------
 sensitive = {

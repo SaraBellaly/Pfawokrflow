@@ -1,3 +1,5 @@
-# Dépendances de la semaine 1 (cadrage) : volontairement minimales.
-pydantic>=2.7,<3
+# Dépendances de développement : runtime (requirements.txt) + outils de test.
+# Le runtime est requis car tests/test_infra_imports.py importe les modules DB, API et worker.
+-r requirements.txt
+-r requirements-ocr.txt
 pytest>=8,<9

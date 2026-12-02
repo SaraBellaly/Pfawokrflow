@@ -21,10 +21,10 @@ Chaque étape produit au moins un événement d'audit chaîné. La qualité est 
 | Extraction | Extraction des champs obligatoires par type de pièce, avec un score de confiance | `extraction_in_progress` |
 | Contrôle des pièces | Détection des pièces obligatoires manquantes et relance **simulée** (au plus 2) | `awaiting_documents` |
 | Routage | Application des règles R1 à R7 et R9 de [routing-rules.md](routing-rules.md) | `under_review` |
-| Décision automatique | `auto_approve` pour un dossier `simple` | `approved` |
+| Décision automatique | `auto_forward` pour un dossier `simple` : transmission à l'étape suivante | `ready_for_analysis` |
 | Décision humaine | Console minimale : liste des dossiers `sensitive`, détail, boutons approuver / rejeter (« demander des pièces » dépend de Q15) | `pending_human_review`, `approved`, `rejected` |
 | Journal d'audit | Événements immuables chaînés par SHA-256, avec une commande de vérification | tous |
-| Évaluation | Exécution du pipeline sur les **23 fixtures** fictives et comparaison avec les valeurs attendues | n/a |
+| Évaluation | Exécution du pipeline sur les **27 fixtures** fictives et comparaison avec les valeurs attendues | n/a |
 
 ### Pièces gérées
 
@@ -44,7 +44,7 @@ Le type de client (entreprises seulement ou aussi particuliers) est **à tranche
 | Élément | Raison |
 |---|---|
 | **Scoring avancé** (modèle statistique, ratios multiples pondérés, historique bancaire) | Il faut des données d'entraînement réalistes, que nous n'avons pas (données fictives uniquement). Le MVP se limite à des contrôles de cohérence simples (règle R7). |
-| **Génération réelle de contrat** | Elle demande des modèles juridiques validés et une signature électronique. Au MVP, l'approbation produit seulement une décision `auto_approve` / `human_approve` tracée. |
+| **Génération réelle de contrat** | Elle demande des modèles juridiques validés et une signature électronique. Au MVP, l'approbation produit seulement une décision `auto_forward` / `human_approve` tracée. |
 | **Décaissement réel** | Il exige une intégration bancaire et des garanties de sécurité hors de portée d'un MVP de 6 semaines. Il présente aussi un risque en cas d'erreur. |
 | **Envoi réel d'emails** | Il présente un risque d'envoi à de vraies adresses et demande une infrastructure SMTP et la gestion des désinscriptions. Au MVP, les relances sont simulées et tracées (`client_reminder_sent`). |
 | **Ingestion email complète** (parsing de boîte mail, pièces jointes, fils) | Elle est complexe (formats, MIME, spam, rattachement au bon dossier) et apporte peu à la démonstration du parcours. Au MVP, la soumission se fait uniquement par upload. |
@@ -69,7 +69,7 @@ Le type de client (entreprises seulement ou aussi particuliers) est **à tranche
 
 ## 5. Critères de réussite du MVP
 
-- 100 % des 23 fixtures traversent le pipeline sans erreur technique.
+- 100 % des 27 fixtures traversent le pipeline sans erreur technique.
 - La décision de routage correspond à `expected.routing` pour toutes les fixtures (les règles sont déterministes une fois les champs extraits).
 - La chaîne d'audit de chaque dossier traité se vérifie sans erreur.
 - Aucune donnée réelle n'est présente dans le dépôt ni dans la base.

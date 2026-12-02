@@ -1,0 +1,35 @@
+{
+  "fund_id": "FUND-FICT-SUBV-001",
+  "fund_name": "Fonds d'appui à l'innovation (FICTIF)",
+  "program_name": "Subvention innovation PME (FICTIF)",
+  "currency": "EUR",
+  "min_amount": "5000.00",
+  "max_amount": "50000.00",
+  "max_funding_rate_percent": 60,
+  "allowed_countries": ["MA"],
+  "accepted_identity_documents": ["national_id", "passport", "residence_permit"],
+  "certificate_max_age_days": 90,
+  "response_deadline_days": 14,
+  "required_documents": [
+    {"document_id": "application_form", "label": "Formulaire de réponse complété", "kind": "application_form"},
+    {"document_id": "tax_certificate", "label": "Attestation de régularité fiscale (fictive)", "kind": "tax_certificate"},
+    {"document_id": "social_certificate", "label": "Attestation de régularité sociale CNSS (fictive)", "kind": "social_certificate"},
+    {"document_id": "project_budget", "label": "Budget prévisionnel du projet", "kind": "attachment"},
+    {"document_id": "balance_sheet", "label": "Bilan du dernier exercice", "kind": "attachment"},
+    {"document_id": "quote", "label": "Devis de l'investissement", "kind": "attachment"}
+  ],
+  "form_fields": [
+    {"name": "organization_name", "label": "Raison sociale"},
+    {"name": "registration_number", "label": "Numéro de registre de commerce"},
+    {"name": "tax_id", "label": "Identifiant fiscal"},
+    {"name": "social_security_number", "label": "Numéro d'affiliation CNSS"},
+    {"name": "legal_representative", "label": "Représentant légal"},
+    {"name": "activity_start_date", "label": "Début d'activité (AAAA-MM-JJ)", "field_type": "date"},
+    {"name": "employees_count", "label": "Nombre de salariés", "field_type": "integer"},
+    {"name": "project_title", "label": "Titre du projet"},
+    {"name": "project_description", "label": "Description du projet"},
+    {"name": "project_total_cost", "label": "Coût total du projet (EUR)", "field_type": "amount"},
+    {"name": "requested_amount", "label": "Subvention demandée (EUR)", "field_type": "amount"},
+    {"name": "own_contribution", "label": "Apport propre (EUR)", "field_type": "amount"}
+  ]
+}

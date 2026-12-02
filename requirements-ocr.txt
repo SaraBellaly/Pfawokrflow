@@ -1,0 +1,2 @@
+# OCR local de la Box 1 : les modèles sont inclus dans le paquet.
+rapidocr-onnxruntime>=1.4,<2
