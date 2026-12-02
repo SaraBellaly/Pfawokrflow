@@ -1,0 +1,112 @@
+{
+  "_fictitious": true,
+  "_notice": "Données entièrement fictives créées pour les tests : personne, entreprise, numéros et documents sont inventés.",
+  "fixture_id": "FICT-ENT-001",
+  "scenario": "complete_simple",
+  "description": "Dossier complet et cohérent, de la Box 1 à la Box 2.",
+  "reference_date": "2026-12-02",
+  "reference_note": "Fixer l'horloge à cette date pour rejouer le dossier : les attestations expirent le 2027-02-20.",
+  "application_id": "DOS-FICT-ENT-001",
+  "fund_id": "FUND-FICT-SUBV-001",
+  "startup": {
+    "entity_id": "FICT-ENT-001",
+    "legal_name": "Société FICTIVE Alpha SARL",
+    "legal_representative": "Nadia Exemple",
+    "city": "Casablanca",
+    "country": "MA",
+    "sector": "Logiciel de gestion pour PME"
+  },
+  "applicant": {
+    "applicant_id": "FICT-ENT-001",
+    "surname": "EXEMPLE",
+    "given_names": "NADIA",
+    "birth_date": "1988-04-12",
+    "email": "nadia.exemple@example.test",
+    "organization_name": "Société FICTIVE Alpha SARL",
+    "registration_number": "FICT-RC-ENT-001",
+    "tax_id": "FICT-IF-ENT-001",
+    "social_security_number": "FICT-CNSS-ENT-001",
+    "country": "MA"
+  },
+  "identity": {
+    "kind": "national_id",
+    "issuing_state": "UTO",
+    "document_number": "FX1234567",
+    "sex": "F",
+    "expiry_date": "2031-06-30",
+    "synthetic_face_key": "fict-ent-001"
+  },
+  "project": {
+    "title": "Plateforme de facturation interne",
+    "total_cost": "32000.00",
+    "requested_amount": "18500.00",
+    "own_contribution": "13500.00",
+    "funding_rate_percent": "57.81"
+  },
+  "budget": [
+    {
+      "label": "Prestataire logiciel (devis TTC)",
+      "amount": "14800.00"
+    },
+    {
+      "label": "Integration et parametrage",
+      "amount": "7200.00"
+    },
+    {
+      "label": "Materiel et hebergement",
+      "amount": "5500.00"
+    },
+    {
+      "label": "Formation",
+      "amount": "4500.00"
+    }
+  ],
+  "balance_sheet": {
+    "fiscal_year": 2025,
+    "revenue": "480000.00",
+    "net_income": "38400.00",
+    "total_equity": "168000.00",
+    "total_debt": "120000.00"
+  },
+  "quote": {
+    "number": "FICT-DEV-ENT-001",
+    "date": "2026-11-16",
+    "supplier": "Prestataire Beta Logiciels (FICTIF) SARL",
+    "client": "Société FICTIVE Alpha SARL",
+    "total_excl_tax": "12333.33",
+    "vat": "2466.67",
+    "total_incl_tax": "14800.00"
+  },
+  "certificates": {
+    "tax_certificate": {
+      "issued": "2026-11-22",
+      "valid_until": "2027-02-20",
+      "verification_code": "FICT-TAX-FICT-ENT-001",
+      "registry_status": "valid"
+    },
+    "social_certificate": {
+      "issued": "2026-11-22",
+      "valid_until": "2027-02-20",
+      "verification_code": "FICT-SOCIAL-FICT-ENT-001",
+      "registry_status": "valid"
+    }
+  },
+  "pieces": {
+    "identity_document": "FICT-ENT-001/identity_document.png",
+    "application_form": "FICT-ENT-001/application_form.pdf",
+    "tax_certificate": "FICT-ENT-001/tax_certificate.pdf",
+    "social_certificate": "FICT-ENT-001/social_certificate.pdf",
+    "project_budget": "FICT-ENT-001/project_budget.pdf",
+    "balance_sheet": "FICT-ENT-001/balance_sheet.pdf",
+    "quote": "FICT-ENT-001/quote.pdf"
+  },
+  "expected": {
+    "box1_status": "ready_for_intake",
+    "routing": "simple",
+    "decision_type": "auto_forward",
+    "status": "ready_for_analysis",
+    "triggered_rules": [
+      "R9"
+    ]
+  }
+}
