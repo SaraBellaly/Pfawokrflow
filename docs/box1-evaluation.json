@@ -1,0 +1,213 @@
+{
+  "warning": "Résultats sur données synthétiques : ils ne mesurent pas la performance sur de vrais documents ou visages.",
+  "documents": {
+    "count": 60,
+    "passed_without_review": 58,
+    "field_accuracy": 0.9933,
+    "median_seconds": 0.291
+  },
+  "face": {
+    "engine": "hog-synthetic-demo-v3",
+    "people": 40,
+    "match_threshold": 0.875,
+    "review_threshold": 0.7,
+    "genuine_min": 0.8933,
+    "impostor_max": 0.8352,
+    "false_accept_rate": 0.0,
+    "genuine_sent_to_review_rate": 0.0,
+    "impostors_sent_to_review_rate": 0.00962
+  },
+  "liveness": {
+    "genuine_pass_rate": 1.0,
+    "attack_accept_rate": 0.0
+  },
+  "identity_scenarios": [
+    {
+      "scenario": "cin_valide",
+      "ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "passeport_valide",
+      "ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "titre_sejour_valide",
+      "ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "image_floue",
+      "ok": true,
+      "issues": [
+        "FACE_MISMATCH",
+        "QUALITY_BLUR"
+      ]
+    },
+    {
+      "scenario": "image_sombre",
+      "ok": true,
+      "issues": [
+        "FACE_NOT_FOUND",
+        "MRZ_NOT_READABLE",
+        "QUALITY_DARK"
+      ]
+    },
+    {
+      "scenario": "piece_expiree",
+      "ok": true,
+      "issues": [
+        "DOCUMENT_EXPIRED"
+      ]
+    },
+    {
+      "scenario": "nom_visuel_modifie",
+      "ok": true,
+      "issues": [
+        "VISUAL_MRZ_MISMATCH"
+      ]
+    },
+    {
+      "scenario": "mrz_alteree",
+      "ok": true,
+      "issues": [
+        "APPLICANT_MISMATCH",
+        "MRZ_CHECKSUM_FAILED",
+        "VISUAL_MRZ_MISMATCH"
+      ]
+    },
+    {
+      "scenario": "mauvais_demandeur",
+      "ok": true,
+      "issues": [
+        "APPLICANT_MISMATCH"
+      ]
+    },
+    {
+      "scenario": "selfie_autre_personne",
+      "ok": true,
+      "issues": [
+        "FACE_MISMATCH"
+      ]
+    },
+    {
+      "scenario": "photo_immobile",
+      "ok": true,
+      "issues": [
+        "LIVENESS_FAILED"
+      ]
+    },
+    {
+      "scenario": "photo_deplacee",
+      "ok": true,
+      "issues": [
+        "LIVENESS_FAILED"
+      ]
+    }
+  ],
+  "response_scenarios": [
+    {
+      "scenario": "reponse_complete",
+      "ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "attestations_scannees",
+      "ok": true,
+      "issues": []
+    },
+    {
+      "scenario": "piece_manquante",
+      "ok": true,
+      "issues": [
+        "DOCUMENT_MISSING"
+      ]
+    },
+    {
+      "scenario": "champ_manquant",
+      "ok": true,
+      "issues": [
+        "FIELD_MISSING"
+      ]
+    },
+    {
+      "scenario": "montant_invalide",
+      "ok": true,
+      "issues": [
+        "FIELD_INVALID"
+      ]
+    },
+    {
+      "scenario": "identifiant_modifie",
+      "ok": true,
+      "issues": [
+        "PREFILLED_VALUE_CHANGED"
+      ]
+    },
+    {
+      "scenario": "montant_trop_eleve",
+      "ok": true,
+      "issues": [
+        "AMOUNT_OUT_OF_RANGE",
+        "FUNDING_RATE_EXCEEDED"
+      ]
+    },
+    {
+      "scenario": "taux_depasse",
+      "ok": true,
+      "issues": [
+        "FUNDING_RATE_EXCEEDED"
+      ]
+    },
+    {
+      "scenario": "budget_desequilibre",
+      "ok": true,
+      "issues": [
+        "BUDGET_NOT_BALANCED"
+      ]
+    },
+    {
+      "scenario": "fiscal_non_regulier",
+      "ok": true,
+      "issues": [
+        "TAX_NOT_REGULAR"
+      ]
+    },
+    {
+      "scenario": "fiscal_expire",
+      "ok": true,
+      "issues": [
+        "TAX_EXPIRED"
+      ]
+    },
+    {
+      "scenario": "cnss_autre_societe",
+      "ok": true,
+      "issues": [
+        "SOCIAL_ORGANIZATION_MISMATCH"
+      ]
+    },
+    {
+      "scenario": "cnss_autre_numero",
+      "ok": true,
+      "issues": [
+        "SOCIAL_IDENTIFIER_MISMATCH"
+      ]
+    },
+    {
+      "scenario": "code_revoque",
+      "ok": true,
+      "issues": [
+        "TAX_VERIFICATION_FAILED"
+      ]
+    },
+    {
+      "scenario": "code_inconnu",
+      "ok": true,
+      "issues": [
+        "SOCIAL_VERIFICATION_FAILED"
+      ]
+    }
+  ]
+}

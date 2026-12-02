@@ -125,7 +125,7 @@
     ],
     "routing": null,
     "status": "awaiting_documents",
-    "decision_type": null,
+    "decision_type": "request_documents",
     "triggered_rules": [
       "R4"
     ]

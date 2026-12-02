@@ -6,7 +6,7 @@
 
 | Fichier | Rôle |
 |---|---|
-| `DOS-FICT-001.json` … `DOS-FICT-026.json` | Un dossier de test par fichier (23 fichiers ; les numéros 021, 024 et 025 sont retirés) |
+| `DOS-FICT-001.json` … `DOS-FICT-029.json` | Un dossier de test par fichier (27 fichiers ; les numéros 021 et 025 sont retirés) |
 | `_sensitive_list.json` | Liste sensible fictive (règle R1), avec une entrée leurre |
 
 Ces fichiers sont **générés** par [`tools/gen_fixtures.py`](../../tools/gen_fixtures.py). Ne les modifiez pas à la main : modifiez le script, puis lancez `python tools/gen_fixtures.py`. Pour vérifier qu'ils sont à jour : `python tools/gen_fixtures.py --check`.
@@ -32,8 +32,8 @@ Ces fichiers sont **générés** par [`tools/gen_fixtures.py`](../../tools/gen_f
     }],
     "missing_pieces": ["quote"],           // types obligatoires absents ([] sinon)
     "routing": "simple",                   // "simple" | "sensitive" | null (= awaiting_documents)
-    "status": "approved",                  // statut attendu après traitement
-    "decision_type": "auto_approve",       // auto_approve | escalate | null
+    "status": "ready_for_analysis",        // statut attendu après traitement
+    "decision_type": "auto_forward",       // auto_forward | escalate | request_documents
     "triggered_rules": ["R9"]              // règles de docs/routing-rules.md
   }
 }
@@ -43,9 +43,9 @@ Correspondance obligatoire (vérifiée par `tests/test_fixtures.py`) :
 
 | `routing` | `status` | `decision_type` | `triggered_rules` |
 |---|---|---|---|
-| `"simple"` | `approved` | `auto_approve` | `["R9"]` |
+| `"simple"` | `ready_for_analysis` | `auto_forward` | `["R9"]` |
 | `"sensitive"` | `pending_human_review` | `escalate` | une ou plusieurs règles parmi R1, R2, R3, R5, R6, R7 |
-| `null` | `awaiting_documents` | `null` | `["R4"]` |
+| `null` | `awaiting_documents` | `request_documents` | `["R4"]` |
 
 Les scores de `confidence` sont **simulés**. Ils permettent de tester le routage de façon déterministe sans LLM. Les montants de TVA (20 %) sont arbitraires.
 
@@ -63,27 +63,20 @@ Les scores de `confidence` sont **simulés**. Ils permettent de tester le routag
 | `edge_amount_equal_threshold` | 022 (50 000,00 € exactement) | `simple` |
 | `edge_country_out_of_scope` | 023 (CA) | `sensitive` (R2) |
 | `edge_confidence_equal_threshold` | 026 (confiance 0,80 exactement) | `simple` |
+| `missing_piece_with_high_amount` | 024 (bilan manquant et 90 000 €, Q12) | `null` (attente) |
+| `name_normalization` | 027 (même nom écrit autrement, Q16) | `simple` |
+| `legal_form_mismatch` | 028 (SAS au lieu de SARL, Q16) | `sensitive` (R7) |
+| `sensitive_list` (variante) | 029 (nom de la liste écrit autrement, Q16) | `sensitive` (R1) |
 
-Total : **23 dossiers**, dont 8 `simple`, 12 `sensitive` et 3 `null`.
+Total : **27 dossiers**, dont 9 `simple`, 14 `sensitive` et 4 `null`.
 
 ### Fixtures retirées
 
 | Numéro | Ancien cas | Raison du retrait |
 |---|---|---|
 | 021 | Montant demandé supérieur au devis (ancien R7 c) | Règle hors MVP (non validée par l'équipe) |
-| 024 | Pièce manquante et montant élevé | Le résultat dépend de Q12 (à trancher). Remplacée par la fixture-question `../open-questions/Q12-FICT-001.json` |
 | 025 | Pièce d'identité expirée (ancien R8) | Règle hors MVP (non validée par l'équipe) |
 
-## Fixtures-questions (`fixtures/open-questions/`)
+## Fixtures-questions
 
-Ces fixtures illustrent un cas dont le résultat dépend d'une question non tranchée. Elles ont le même format qu'un dossier, mais :
-- `expected` ne contient **ni** `routing`, **ni** `status`, **ni** `decision_type`, **ni** `triggered_rules` ;
-- un bloc `open_question` donne l'identifiant de la question, son texte et les options possibles.
-
-Les tests vérifient seulement qu'elles se chargent : **aucune assertion de routage**.
-
-| Fichier | Question |
-|---|---|
-| `Q12-FICT-001.json` | Q12 : bilan manquant et montant élevé (90 000 €). Faut-il une escalade immédiate ou attendre les pièces d'abord ? |
-
-Voir la colonne « État actuel » de `docs/open-questions.md` pour la façon dont le dépôt reste neutre sur Q11 à Q18.
+Il n'y en a plus : Q12 a été tranchée et l'ancienne fixture-question est devenue DOS-FICT-024.

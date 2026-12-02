@@ -40,3 +40,18 @@ def compute_audit_hash(
         "sequence": sequence,
     }
     return hashlib.sha256(canonical_json(obj)).hexdigest()
+
+
+def append_event(events: list, dossier_id: str, event_type, payload: dict[str, Any], occurred_at: datetime):
+    """Ajoute un événement à la chaîne du dossier (même calcul que docs/audit-chain.md)."""
+    from core.models import GENESIS_HASH, AuditEvent
+
+    sequence = len(events)
+    previous = events[-1].current_hash if events else GENESIS_HASH
+    event_id = f"EVT-{dossier_id}-{sequence:04d}"[:64]
+    current = compute_audit_hash(dossier_id=dossier_id, event_id=event_id, event_type=event_type.value, occurred_at=occurred_at,
+                                 payload=payload, previous_hash=previous, sequence=sequence)
+    event = AuditEvent(event_id=event_id, dossier_id=dossier_id, sequence=sequence, event_type=event_type, payload=payload,
+                       occurred_at=occurred_at, previous_hash=previous, current_hash=current)
+    events.append(event)
+    return event

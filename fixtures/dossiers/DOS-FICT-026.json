@@ -171,8 +171,8 @@
     ],
     "missing_pieces": [],
     "routing": "simple",
-    "status": "approved",
-    "decision_type": "auto_approve",
+    "status": "ready_for_analysis",
+    "decision_type": "auto_forward",
     "triggered_rules": [
       "R9"
     ]

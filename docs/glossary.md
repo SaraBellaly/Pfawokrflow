@@ -14,7 +14,8 @@ Les valeurs entre `backticks` sont les valeurs techniques (en anglais). Les libe
 | `awaiting_documents` | En attente de pièces | Pièce obligatoire manquante, relance client en cours. **Aucun routage n'est calculé.** |
 | `under_review` | En analyse | Pièces complètes, règles de routage en cours d'évaluation |
 | `pending_human_review` | En attente de validation humaine | Dossier routé `sensitive`, dans la file du validateur humain |
-| `approved` | Approuvé | Décision finale positive (`auto_approve` ou `human_approve`) |
+| `ready_for_analysis` | Prêt pour l'étape suivante | Dossier validé par l'Intake (`auto_forward` ou `human_approve`) et transmis à l'étape suivante (analyse) |
+| `approved` | Approuvé | Décision finale positive (`human_approve`), prise à une étape ultérieure |
 | `rejected` | Rejeté | Décision finale négative (`human_reject` uniquement) |
 
 ## Types de pièce : `PieceType`
@@ -39,7 +40,7 @@ Les valeurs entre `backticks` sont les valeurs techniques (en anglais). Les libe
 
 | Valeur | Libellé | Effet |
 |---|---|---|
-| `simple` | Dossier simple | Décision automatique `auto_approve` |
+| `simple` | Dossier simple | Décision automatique `auto_forward` : transmission à l'étape suivante |
 | `sensitive` | Dossier sensible | Décision `escalate`, puis validation humaine |
 | *(absent / `null`)* | Pas de routage | Dossier en `awaiting_documents`. Le routage sera calculé plus tard. |
 
@@ -47,13 +48,13 @@ Les valeurs entre `backticks` sont les valeurs techniques (en anglais). Les libe
 
 | Valeur | Auteur autorisé | Signification |
 |---|---|---|
-| `auto_approve` | agent | Approbation automatique d'un dossier `simple` |
+| `auto_forward` | agent | Transmission automatique d'un dossier `simple` à l'étape suivante (ce n'est pas une approbation) |
 | `escalate` | agent | Transmission d'un dossier `sensitive` au validateur humain |
 | `human_approve` | humain | Approbation par le validateur |
 | `human_reject` | humain | Rejet par le validateur (l'agent ne rejette jamais, Q7) |
-| `request_documents` | agent ou humain (non tranché, Q15) | Demande de pièces complémentaires |
+| `request_documents` | agent (Q15) | Demande de pièces complémentaires (relance) |
 
-La relance automatique pour pièce manquante est tracée par les événements `missing_piece_detected` et `client_reminder_sent`. Doit-elle aussi produire une `Decision` `request_documents` ? C'est à trancher (Q15).
+La relance automatique pour pièce manquante produit une `Decision` `request_documents` de l'agent, et les événements `missing_piece_detected` et `client_reminder_sent` (Q15).
 
 ## Auteur : `AuthorType`
 
@@ -74,11 +75,19 @@ La relance automatique pour pièce manquante est tracée par les événements `m
 | `escalated_to_human` | Le dossier entre dans la file du validateur |
 | `decision_recorded` | Une décision (agent ou humain) est enregistrée |
 | `status_changed` | Le statut du dossier change |
+| `identity_document_scanned` | Box 1 : la pièce d'identité est lue et contrôlée |
+| `face_verification_completed` | Box 1 : la comparaison faciale et la vivacité sont terminées |
+| `identity_review_completed` | Box 1 : un humain valide une identité signalée |
+| `documents_sent_to_client` | Box 1 : le paquet du fonds est mis à disposition du client (envoi simulé) |
+| `client_response_received` | Box 1 : le client a déposé sa réponse sur le portail |
+| `application_form_completed` | Box 1 : le formulaire de demande est rempli et contrôlé |
+| `application_review_completed` | Box 1 : un humain valide un formulaire signalé |
+| `intake_handoff_created` | Box 1 : le dossier est prêt pour l'agent Intake (Box 2) |
 
 ## Autres termes
 
 - **Champ obligatoire** : champ que l'extraction doit produire pour un type de pièce (`MANDATORY_FIELDS`, voir `data-contracts.md` §4). Les champs soumis au seuil de confiance (ceux-ci seulement, ou tous) restent à trancher (Q18).
 - **Liste sensible** : liste **fictive** de clients à escalader systématiquement (`fixtures/dossiers/_sensitive_list.json`). Au MVP, elle remplace un vrai contrôle KYC/AML.
 - **Relance** : message au client demandant une pièce manquante. Au MVP, la relance est simulée (aucun email réel). Le compteur `reminder_count` est incrémenté.
-- **Comparaison de noms** : la méthode (égalité stricte ou normalisation) est à trancher (Q16).
+- **Comparaison de noms** (Q16, option C) : normalisation (majuscules, sans accents, ponctuation remplacée par des espaces, espaces réduits), puis la forme juridique est ramenée à une forme canonique (`S.A.R.L.` → `SARL`) et comparée séparément du nom. Pas de similarité approximative. Voir `packages/core/names.py`.
 - **Chaîne d'audit** : suite d'`AuditEvent` chaînés par SHA-256 (voir `audit-chain.md`). Sa portée (par dossier ou globale) est à trancher (Q14).

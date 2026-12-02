@@ -43,14 +43,14 @@ def make_piece() -> Piece:
 
 
 def make_decision() -> Decision:
-    return Decision(decision_id="DEC-FICT-001", decision_type=DecisionType.AUTO_APPROVE,
+    return Decision(decision_id="DEC-FICT-001", decision_type=DecisionType.AUTO_FORWARD,
                     author_type=AuthorType.AGENT, author_id="routing-agent",
                     justification="Aucune règle d'escalade déclenchée.", routing=RoutingDecision.SIMPLE,
                     triggered_rules=["R9"], decided_at=NOW)
 
 
 def make_dossier() -> Dossier:
-    return Dossier(dossier_id="DOS-FICT-001", client_id="CLI-FICT-001", status=DossierStatus.APPROVED,
+    return Dossier(dossier_id="DOS-FICT-001", client_id="CLI-FICT-001", status=DossierStatus.READY_FOR_ANALYSIS,
                    created_at=NOW, updated_at=NOW + timedelta(minutes=2),
                    requested_amount=Decimal("18500.00"), pieces=[make_piece()], final_decision=make_decision())
 
@@ -77,7 +77,7 @@ def test_serialization_format() -> None:
     data = make_dossier().model_dump(mode="json")
     assert data["requested_amount"] == "18500.00"      # Decimal -> chaîne
     assert data["created_at"] == "2026-10-05T08:30:00Z"  # UTC avec « Z »
-    assert data["status"] == "approved"                 # enum -> valeur
+    assert data["status"] == "ready_for_analysis"       # enum -> valeur
     assert data["currency"] == "EUR"                    # défaut explicite
 
 
@@ -129,9 +129,14 @@ def test_agent_cannot_take_human_decisions(decision_type: DecisionType) -> None:
         Decision(**{**make_decision().model_dump(), "decision_type": decision_type})
 
 
-def test_human_cannot_auto_approve() -> None:
+def test_human_cannot_auto_forward() -> None:
     with pytest.raises(ValidationError):
         Decision(**{**make_decision().model_dump(), "author_type": AuthorType.HUMAN})
+
+
+def test_only_agent_requests_documents() -> None:  # Q15
+    with pytest.raises(ValidationError):
+        Decision(**{**make_decision().model_dump(), "author_type": AuthorType.HUMAN, "decision_type": DecisionType.REQUEST_DOCUMENTS})
 
 
 @pytest.mark.parametrize("rule", ["R42", "R8"])  # R8 : hors MVP
@@ -147,9 +152,10 @@ def test_missing_piece_invariant() -> None:
 
 
 def test_approved_requires_matching_decision() -> None:
-    with pytest.raises(ValidationError):
-        Dossier(dossier_id="D", client_id="C", status=DossierStatus.APPROVED, created_at=NOW,
-                updated_at=NOW, requested_amount=Decimal("10.00"))
+    for status in (DossierStatus.APPROVED, DossierStatus.READY_FOR_ANALYSIS):
+        with pytest.raises(ValidationError):
+            Dossier(dossier_id="D", client_id="C", status=status, created_at=NOW,
+                    updated_at=NOW, requested_amount=Decimal("10.00"))
 
 
 def test_audit_event_is_frozen() -> None:

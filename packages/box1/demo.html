@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Box 1 · Subvention</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'%3E1%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f6fb;--surface:#ffffff;--surface-2:#f8f9fd;--text:#141a2e;--muted:#5e6782;--line:#e3e7f1;
+  --accent:#4f46e5;--accent-2:#0d9488;--accent-soft:#eef0ff;--on-accent:#ffffff;
+  --ok:#0f7a4f;--ok-soft:#e3f6ee;--warn:#a35200;--warn-soft:#fff1de;--bad:#b42335;--bad-soft:#fde8eb;
+  --shadow:0 1px 2px rgba(20,26,46,.05),0 8px 24px rgba(20,26,46,.07);--radius:16px;
+  --hero:linear-gradient(135deg,#312e81 0%,#4f46e5 45%,#0d9488 100%);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b1020;--surface:#131a2e;--surface-2:#182039;--text:#e8ecf8;--muted:#9aa4c2;--line:#26304d;
+  --accent:#8b85ff;--accent-2:#2dd4bf;--accent-soft:#232a52;--on-accent:#0b1020;
+  --ok:#5fe0a6;--ok-soft:#123326;--warn:#ffb866;--warn-soft:#3a2810;--bad:#ff8a99;--bad-soft:#3d1820;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+  --hero:linear-gradient(135deg,#1e1b4b 0%,#3730a3 50%,#115e59 100%);
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+.hero{background:var(--hero);color:#fff;padding:28px 16px 84px}
+.wrap{max-width:1180px;margin:0 auto}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:600}
+.hero h1{margin:4px 0 6px;font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.02em}
+.hero p{margin:0;max-width:640px;opacity:.88}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);font-size:13px;font-weight:600;backdrop-filter:blur(6px)}
+.ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600}
+.ghost:hover{background:rgba(255,255,255,.2)}
+.stepper{margin:-56px auto 0;max-width:1180px;padding:0 16px;position:sticky;top:8px;z-index:20}
+.stepper ol{list-style:none;margin:0;padding:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.stepper li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;min-width:0;transition:background .3s}
+.stepper .dot{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);transition:all .35s}
+.stepper .lbl{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stepper .st{display:block;font-size:11.5px;color:var(--muted);font-weight:500}
+.stepper li.active{background:var(--accent-soft)}
+.stepper li.active .dot{background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.stepper li.done .dot{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.stepper li.warn .dot{background:var(--warn);border-color:var(--warn);color:var(--surface)}
+.layout{max-width:1180px;margin:22px auto 64px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin-bottom:20px;transition:opacity .3s,transform .3s}
+.card.locked{opacity:.5;pointer-events:none;filter:saturate(.6)}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.card h2{margin:0;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.num{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:800}
+.desc{color:var(--muted);margin:0 0 16px;font-size:14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--line);margin-bottom:16px}
+.toolbar label{font-size:13px;font-weight:600;color:var(--muted)}
+select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);min-width:0;flex:1 1 240px;max-width:100%}
+.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.drop{position:relative;border:1.5px dashed var(--line);border-radius:14px;background:var(--surface-2);padding:14px;cursor:pointer;transition:border-color .2s,background .2s,transform .2s;min-height:150px;display:flex;flex-direction:column;gap:10px;outline:none}
+.drop:hover,.drop:focus-visible{border-color:var(--accent);background:var(--accent-soft)}
+.drop.over{border-color:var(--accent);background:var(--accent-soft);transform:scale(1.01)}
+.drop.filled{border-style:solid;border-color:var(--line);background:var(--surface)}
+.drop.wide{grid-column:span 2}
+.drop-title{font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.drop-hint{font-size:12.5px;color:var(--muted)}
+.drop-empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:13px;gap:6px}
+.drop-empty svg{width:28px;height:28px;color:var(--accent)}
+.preview{position:relative;border-radius:10px;overflow:hidden;background:repeating-conic-gradient(var(--surface-2) 0 25%,var(--surface) 0 50%) 0 0/16px 16px;display:grid;place-items:center;aspect-ratio:16/10}
+.preview img{width:100%;height:100%;object-fit:contain;display:block;animation:fade .35s ease}
+.preview.portrait{aspect-ratio:4/5}
+.zoom{position:absolute;right:8px;bottom:8px;border:0;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;background:rgba(15,23,42,.72);color:#fff;cursor:pointer}
+.thumbs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.thumbs img{width:42px;height:52px;object-fit:cover;border-radius:6px;border:2px solid transparent;flex:none;cursor:pointer}
+.thumbs img.on{border-color:var(--accent)}
+.file{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);animation:fade .3s ease}
+.file .ico{flex:none;width:34px;height:40px;border-radius:7px;display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff;background:linear-gradient(160deg,#ef4444,#b91c1c)}
+.file .ico.json{background:linear-gradient(160deg,#6366f1,#4338ca)}
+.file .meta{min-width:0;flex:1}
+.file .name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file .size{font-size:12px;color:var(--muted)}
+.mini{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;color:var(--accent)}
+.mini:hover{border-color:var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12.5px}
+.kv span:nth-child(odd){color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,var(--accent),#6d5df5);color:#fff;box-shadow:0 6px 18px rgba(79,70,229,.28);transition:transform .15s,box-shadow .2s,opacity .2s;text-decoration:none}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(79,70,229,.34)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.secondary{background:var(--surface);color:var(--accent);border:1px solid var(--line);box-shadow:none}
+.btn.success{background:linear-gradient(135deg,#0d9488,#059669);box-shadow:0 6px 18px rgba(13,148,136,.3)}
+.btn.loading{pointer-events:none}
+.btn.loading::before{content:"";width:15px;height:15px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.badge.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.badge.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.results{margin-top:20px;display:grid;gap:14px}
+.reveal{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+.panel{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surface-2)}
+.panel h3{margin:0 0 12px;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.field{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
+.field small{display:block;color:var(--muted);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.field b{display:block;font-size:14px;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--ok-soft);color:var(--ok)}
+.chip.no{background:var(--bad-soft);color:var(--bad)}
+.gauge{margin:6px 0 14px}
+.gauge-top{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
+.gauge-top b{font-variant-numeric:tabular-nums}
+.track{position:relative;height:10px;border-radius:999px;background:var(--line);overflow:visible}
+.fill{height:100%;border-radius:999px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.mark{position:absolute;top:-4px;width:2px;height:18px;background:var(--text);opacity:.45;border-radius:2px}
+.gauge-legend{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:5px}
+.alert{border-radius:12px;padding:12px 14px;font-size:14px;display:grid;gap:4px}
+.alert.ok{background:var(--ok-soft);color:var(--ok)}
+.alert.warn{background:var(--warn-soft);color:var(--warn)}
+.alert ul{margin:2px 0 0;padding-left:18px}
+.alert code{font-size:11.5px;opacity:.8}
+.review{display:grid;grid-template-columns:1fr 2fr auto;gap:10px;align-items:end;margin-top:12px}
+.review label{font-size:12.5px;font-weight:600;color:var(--muted);display:grid;gap:4px}
+.review input{padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.mail{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.mail-head{padding:12px 14px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:13px;display:grid;gap:2px}
+.mail-head span{color:var(--muted)}
+.mail-body{padding:14px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.checklist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.checklist li{display:flex;gap:8px;align-items:center;font-size:13.5px}
+.checklist li::before{content:"";width:16px;height:16px;border-radius:5px;border:1.5px solid var(--accent);flex:none}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{color:var(--muted);font-weight:600;width:44%}
+.pdf-frame{width:100%;height:480px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.success{border-radius:14px;padding:18px;background:linear-gradient(135deg,var(--ok-soft),var(--accent-soft));display:grid;gap:10px}
+.success h3{margin:0;font-size:16px;color:var(--ok)}
+aside{position:sticky;top:96px}
+.side h3{margin:0 0 10px;font-size:15px}
+.side .empty{color:var(--muted);font-size:13.5px}
+.side-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:700}
+.timeline{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:0}
+.timeline li{position:relative;padding:0 0 12px 22px;font-size:12.5px;animation:fade .35s ease both}
+.timeline li::before{content:"";position:absolute;left:4px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.timeline li::after{content:"";position:absolute;left:8px;top:16px;bottom:0;width:1px;background:var(--line)}
+.timeline li:last-child::after{display:none}
+.timeline code{display:block;color:var(--muted);font-size:11px}
+.warning{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+dialog{border:0;border-radius:18px;padding:0;width:min(960px,94vw);max-height:90vh;background:var(--surface);color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(8,12,28,.6);backdrop-filter:blur(4px)}
+dialog[open]{animation:pop .25s ease}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);gap:10px}
+.dlg-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlg-body{padding:12px;display:grid;place-items:center;max-height:calc(90vh - 60px);overflow:auto}
+.dlg-body img{max-width:100%;max-height:76vh;border-radius:10px}
+.dlg-body iframe{width:100%;height:76vh;border:0;border-radius:10px;background:#fff}
+.dlg-body pre{width:100%;margin:0;background:var(--surface-2);padding:14px;border-radius:10px;font-size:13px;overflow:auto}
+.toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:50;max-width:min(380px,calc(100vw - 32px))}
+.toast{padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);font-size:14px;border-left:4px solid var(--accent);animation:rise .3s ease}
+.toast.error{border-left-color:var(--bad)}
+.toast.ok{border-left-color:var(--ok)}
+.modes{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:14px}
+.modes button{border:0;border-radius:9px;padding:8px 14px;font-weight:700;font-size:13.5px;background:transparent;color:var(--muted);cursor:pointer;transition:all .2s}
+.modes button.on{background:var(--surface);color:var(--accent);box-shadow:0 1px 4px rgba(20,26,46,.12)}
+.modes button:disabled{opacity:.4;cursor:not-allowed}
+.realnote{display:none;margin-bottom:14px}
+.real .realnote{display:grid}
+.real .toolbar.synthetic-only{display:none}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
+.form-grid label{font-size:12.5px;font-weight:600;color:var(--muted);display:grid;gap:4px}
+.form-grid input{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.applicant-panel{display:none}
+.real .applicant-panel{display:block}
+.cam video{width:100%;max-height:60vh;border-radius:12px;background:#000;transform:scaleX(-1)}
+.cam-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.rule{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);display:grid;gap:3px;animation:rise .4s ease both}
+.rule b{font-size:13px}.rule small{font-size:12px;color:var(--muted)}
+.rule.triggered{border-color:var(--warn);background:var(--warn-soft)}.rule.triggered small{color:var(--warn)}
+.rule.clear small{color:var(--ok)}.rule.skipped{opacity:.55}
+.conf{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.conf i{display:block;width:54px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.conf i span{display:block;height:100%}
+.verdict{border-radius:14px;padding:16px;display:grid;gap:4px}
+.verdict h3{margin:0;font-size:16px}
+.verdict.ok{background:linear-gradient(135deg,var(--ok-soft),var(--accent-soft));color:var(--ok)}
+.verdict.warn{background:var(--warn-soft);color:var(--warn)}
+.verdict.bad{background:var(--bad-soft);color:var(--bad)}
+.decision-row{display:flex;gap:8px;flex-wrap:wrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:980px){.layout{grid-template-columns:1fr}aside{position:static}}
+@media (max-width:760px){.stepper ol{grid-template-columns:repeat(5,minmax(0,1fr));padding:6px;gap:2px}.stepper li{flex-direction:column;gap:4px;padding:6px 2px;text-align:center}.stepper .lbl{font-size:11px;max-width:100%}.stepper .st{display:none}.drop.wide{grid-column:auto}.review{grid-template-columns:1fr}.card{padding:16px}.hero{padding-bottom:76px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-top">
+    <div>
+      <div class="eyebrow">Funding Operations · Box 1</div>
+      <h1>Instruction d'une demande de subvention</h1>
+      <p>Dépose la pièce d'identité, vérifie le visage, envoie les documents au client, puis transforme sa réponse en formulaire de demande.</p>
+    </div>
+    <div style="display:grid;gap:8px;justify-items:end">
+      <span class="pill" id="heroPill">Mode : données fictives</span>
+      <button class="ghost" id="resetBtn" type="button">Nouveau dossier</button>
+    </div>
+  </div>
+</header>
+
+<nav class="stepper" aria-label="Progression">
+  <ol id="stepper">
+    <li data-step="1"><span class="dot">1</span><span class="lbl">Pièce d'identité<span class="st">À déposer</span></span></li>
+    <li data-step="2"><span class="dot">2</span><span class="lbl">Visage<span class="st">En attente</span></span></li>
+    <li data-step="3"><span class="dot">3</span><span class="lbl">Envoi client<span class="st">En attente</span></span></li>
+    <li data-step="4"><span class="dot">4</span><span class="lbl">Réponse<span class="st">En attente</span></span></li>
+    <li data-step="5"><span class="dot">5</span><span class="lbl">Box 2 · Intake<span class="st">En attente</span></span></li>
+  </ol>
+</nav>
+
+<div class="layout">
+<main>
+  <section class="card" id="s1">
+    <div class="card-head"><h2><span class="num">1·2</span>Scan de la pièce et reconnaissance faciale</h2><span id="b1"></span></div>
+    <p class="desc">Glisse tes fichiers dans chaque zone ou clique pour les choisir. Un aperçu s'affiche dès le dépôt.</p>
+    <div class="modes" role="tablist" aria-label="Type de données">
+      <button type="button" id="modeSynthetic" class="on" role="tab">Données fictives</button>
+      <button type="button" id="modeReal" role="tab">Données réelles</button>
+    </div>
+    <div class="alert warn realnote"><b>Mode réel : uniquement tes propres documents.</b><span>Tout est traité sur cette machine, rien n'est enregistré ni envoyé ailleurs. Dépose le recto et le verso de la CNIE (ou la page photo du passeport), puis un selfie et une courte séquence où tu tournes la tête.</span></div>
+    <div class="toolbar synthetic-only">
+      <label for="sample">Remplir avec un exemple</label>
+      <select id="sample"></select>
+      <button class="btn secondary" id="load" type="button">Charger</button>
+    </div>
+    <div class="drops" id="identityDrops"></div>
+    <div class="toolbar" id="cameraBar" style="margin-top:14px;display:none"><span class="drop-hint">Pas de fichiers ? Utilise la caméra de l'ordinateur pour le selfie et la séquence de vivacité.</span><button class="btn secondary" type="button" id="cameraBtn">Utiliser la caméra</button></div>
+    <div class="panel applicant-panel" style="margin-top:14px"><h3>Identité déclarée par le demandeur</h3>
+      <div class="form-grid" id="applicantForm">
+        <label>Nom (comme sur la pièce)<input name="surname" autocomplete="family-name"></label>
+        <label>Prénom(s)<input name="given_names" autocomplete="given-name"></label>
+        <label>Date de naissance<input name="birth_date" type="date"></label>
+        <label>E-mail<input name="email" type="email" autocomplete="email"></label>
+        <label>Raison sociale<input name="organization_name"></label>
+        <label>Registre de commerce<input name="registration_number"></label>
+        <label>Identifiant fiscal<input name="tax_id"></label>
+        <label>N° d'affiliation CNSS<input name="social_security_number"></label>
+        <label>Pays (code ISO)<input name="country" value="MA" maxlength="2"></label>
+      </div></div>
+    <div class="actions"><button class="btn" id="startBtn" type="button">Analyser l'identité</button><span class="drop-hint" id="folder"></span></div>
+    <div class="results" id="r1"></div>
+  </section>
+
+  <section class="card locked" id="s3">
+    <div class="card-head"><h2><span class="num">3</span>Préparer et transmettre les documents</h2><span id="b3"></span></div>
+    <p class="desc">Le fonds définit les pièces à demander. Un formulaire pré-rempli et un lien sécurisé sont envoyés au client (e-mail simulé).</p>
+    <div class="actions"><button class="btn" id="sendBtn" type="button" disabled>Préparer et envoyer au client</button></div>
+    <div class="results" id="r3"></div>
+  </section>
+
+  <section class="card locked" id="s4">
+    <div class="card-head"><h2><span class="num">4</span>Réponse du client et formulaire de demande</h2><span id="b4"></span></div>
+    <p class="desc">Dépose les PDF renvoyés par le client. Chaque fichier peut être prévisualisé avant l'envoi.</p>
+    <div class="drops" id="uploads"></div>
+    <div class="actions"><button class="btn" id="responseBtn" type="button" disabled>Déposer la réponse et remplir le formulaire</button></div>
+    <div class="results" id="r4"></div>
+  </section>
+  <section class="card locked" id="s5">
+    <div class="card-head"><h2><span class="num">5</span>Agent Intake (Box 2)</h2><span id="b5"></span></div>
+    <p class="desc">L'agent lit le bilan et le devis, vérifie les pièces et applique les règles R1 à R9. Un dossier simple passe à l'étape suivante ; un dossier sensible attend un validateur ; une pièce manquante déclenche une relance.</p>
+    <div class="results" id="r5"></div>
+  </section>
+</main>
+
+<aside>
+  <section class="card side" id="side">
+    <h3>Dossier en cours</h3>
+    <div class="empty" id="sideBody">Aucun dossier. Dépose une pièce d'identité pour commencer.</div>
+    <ul class="timeline" id="timeline"></ul>
+    <div class="warning">Ne dépose pas de vraie pièce d'identité ni de vraie photo : le contrôle facial n'est conçu que pour les visages synthétiques.</div>
+  </section>
+</aside>
+</div>
+
+<dialog id="viewer"><div class="dlg-head"><b id="viewerTitle"></b><button class="mini" id="viewerClose" type="button">Fermer</button></div><div class="dlg-body" id="viewerBody"></div></dialog>
+<dialog id="cameraDlg" class="cam"><div class="dlg-head"><b>Caméra</b><button class="mini" id="cameraClose" type="button">Fermer</button></div>
+<div class="dlg-body" style="display:block"><video id="cameraVideo" autoplay playsinline muted></video>
+<div class="cam-actions"><button class="btn" type="button" id="snapSelfie">Prendre le selfie</button><button class="btn secondary" type="button" id="snapFrames">Enregistrer la vivacité (3 s)</button><span class="drop-hint" id="cameraHint">Pour la vivacité, tourne lentement la tête de gauche à droite.</span></div></div></dialog>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = { intake: null, mode: "synthetic", config: null, manifest: null, case: null, token: null, sample: null, handoff: null, uploadsFor: null, urls: new Map(), timers: new Map() };
+const UPLOAD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>';
+const CHECK_LABELS = { mrz_found: "MRZ lue", mrz_document_number: "N° document", mrz_birth_date: "Date de naissance", mrz_expiry_date: "Date d'expiration", mrz_composite: "Contrôle global MRZ", not_expired: "Pièce valide", visual_matches_mrz: "Visuel = MRZ", name_matches_applicant: "Nom = demandeur", birth_date_matches_applicant: "Naissance = demandeur", front_number_matches_mrz: "Recto = MRZ (numéro)", front_name_matches_mrz: "Recto = MRZ (nom)" };
+const KIND_LABELS = { national_id: "Carte d'identité", passport: "Passeport", residence_permit: "Titre de séjour" };
+const STATUS = { identity_review: ["Revue humaine requise", false], identity_verified: ["Identité vérifiée", true], documents_sent: ["Documents envoyés", true], response_review: ["Revue humaine requise", false], ready_for_intake: ["Prêt pour la Box 2", true] };
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value == null || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  for (const child of children.flat()) if (child != null && child !== false) node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  return node;
+}
+const put = (node, ...children) => node.replaceChildren(...children.flat().filter(child => child != null && child !== false));
+const badge = (target, text, ok) => put($(target), text ? el("span", { class: "badge " + (ok ? "ok" : "warn") }, text) : "");
+const size = bytes => bytes < 1024 ? bytes + " o" : bytes < 1048576 ? (bytes / 1024).toFixed(0) + " Ko" : (bytes / 1048576).toFixed(1) + " Mo";
+function toast(message, kind = "") { const t = el("div", { class: "toast " + kind }, message); $("toasts").append(t); setTimeout(() => t.remove(), 4800); }
+async function api(url, options) {
+  const response = await fetch(url, options);
+  const data = (response.headers.get("content-type") || "").includes("json") ? await response.json() : null;
+  if (!response.ok) throw new Error(typeof data?.detail === "string" ? data.detail : "Erreur " + response.status);
+  return data;
+}
+const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+async function busy(button, label, task) {
+  const original = button.textContent; button.classList.add("loading"); button.disabled = true; button.textContent = label;
+  try { return await task(); } finally { button.classList.remove("loading"); button.disabled = false; button.textContent = original; syncButtons(); }
+}
+function syncButtons() {
+  const status = state.case?.status;
+  $("sendBtn").disabled = status !== "identity_verified";
+  $("responseBtn").disabled = status !== "documents_sent";
+}
+function objectUrl(key, file) { if (state.urls.has(key)) URL.revokeObjectURL(state.urls.get(key)); const url = URL.createObjectURL(file); state.urls.set(key, url); return url; }
+
+function openViewer(title, kind, source) {
+  const body = $("viewerBody"); $("viewerTitle").textContent = title;
+  if (kind === "image") put(body, el("img", { src: source, alt: title }));
+  else if (kind === "pdf") put(body, el("iframe", { src: source, title }));
+  else put(body, el("pre", {}, source));
+  $("viewer").showModal();
+}
+$("viewerClose").onclick = () => $("viewer").close();
+$("viewer").addEventListener("click", event => { if (event.target === $("viewer")) $("viewer").close(); });
+
+const REAL_ZONES = [
+  { id: "document", title: "Recto de la pièce", hint: "Recto de la CNIE (photo) ou page photo du passeport", accept: "image/*", type: "image" },
+  { id: "document_back", title: "Verso de la CNIE", hint: "Contient la MRZ. Facultatif pour un passeport.", accept: "image/*", type: "image", optional: true },
+  { id: "selfie", title: "Selfie", hint: "Ton visage, de face, bien éclairé", accept: "image/*", type: "image", portrait: true },
+  { id: "frames", title: "Vivacité", hint: "4 à 12 images en tournant la tête", accept: "image/*", type: "frames", multiple: true, portrait: true },
+];
+const SYNTHETIC_ZONES = [
+  { id: "document", title: "Pièce d'identité", hint: "CIN, passeport ou titre de séjour (image)", accept: "image/*", type: "image", wide: true },
+  { id: "selfie", title: "Selfie", hint: "Photo du demandeur", accept: "image/*", type: "image", portrait: true },
+  { id: "frames", title: "Vivacité", hint: "4 à 12 images (clignement)", accept: "image/*", type: "frames", multiple: true, portrait: true },
+  { id: "applicant", title: "Identité déclarée", hint: "Fichier demandeur.json", accept: ".json,application/json", type: "json" },
+];
+
+const currentZones = () => state.mode === "real" ? REAL_ZONES : SYNTHETIC_ZONES;
+function setMode(mode) {
+  if (mode === state.mode) return;
+  if (state.case && !confirm("Changer de mode abandonne le dossier en cours. Continuer ?")) return;
+  if (state.case) { location.hash = mode; location.reload(); return; }
+  state.mode = mode; state.sample = null;
+  document.body.classList.toggle("real", mode === "real");
+  $("heroPill").textContent = mode === "real" ? "Mode : données réelles (traitement local)" : "Mode : données fictives";
+  $("modeSynthetic").classList.toggle("on", mode === "synthetic"); $("modeReal").classList.toggle("on", mode === "real");
+  $("cameraBar").style.display = mode === "real" ? "flex" : "none";
+  put($("identityDrops"), ...currentZones().map(dropzone));
+}
+$("modeSynthetic").onclick = () => setMode("synthetic");
+$("modeReal").onclick = () => setMode("real");
+
+function realApplicant() {
+  const data = Object.fromEntries([...$("applicantForm").querySelectorAll("input")].map(input => [input.name, input.value.trim()]));
+  const missing = [...$("applicantForm").querySelectorAll("input")].filter(input => !input.value.trim()).map(input => input.parentElement.firstChild.textContent);
+  if (missing.length) throw new Error("À compléter : " + missing.join(", "));
+  data.country = data.country.toUpperCase();
+  data.applicant_id = "REAL-" + crypto.getRandomValues(new Uint32Array(1))[0].toString(16).toUpperCase();
+  return JSON.stringify(data);
+}
+
+let cameraStream = null;
+async function openCamera() {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: "user" }, audio: false });
+    $("cameraVideo").srcObject = cameraStream; $("cameraDlg").showModal();
+  } catch (error) { toast("Caméra indisponible : " + error.message, "error"); }
+}
+function closeCamera() { cameraStream?.getTracks().forEach(track => track.stop()); cameraStream = null; $("cameraDlg").close(); }
+function grab(name) {
+  const video = $("cameraVideo"), canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight; canvas.getContext("2d").drawImage(video, 0, 0);
+  return new Promise(resolve => canvas.toBlob(blob => resolve(new File([blob], name, { type: "image/jpeg" })), "image/jpeg", .92));
+}
+$("cameraBtn").onclick = openCamera;
+$("cameraClose").onclick = closeCamera;
+$("cameraDlg").addEventListener("close", () => { cameraStream?.getTracks().forEach(track => track.stop()); cameraStream = null; });
+$("snapSelfie").onclick = async () => { setFiles($("selfie"), [await grab("selfie_camera.jpg")]); toast("Selfie capturé.", "ok"); };
+$("snapFrames").onclick = () => busy($("snapFrames"), "Enregistrement…", async () => {
+  const frames = [];
+  for (let index = 0; index < 8; index++) { $("cameraHint").textContent = index < 4 ? "Tourne la tête vers la gauche…" : "…puis vers la droite"; frames.push(await grab(`vivacite_${index + 1}.jpg`)); await new Promise(r => setTimeout(r, 380)); }
+  $("cameraHint").textContent = "Séquence enregistrée."; setFiles($("frames"), frames); toast("Séquence de vivacité capturée (8 images).", "ok");
+});
+
+function dropzone(zone) {
+  const input = el("input", { type: "file", id: zone.id, accept: zone.accept, multiple: zone.multiple, class: "sr", tabindex: "-1" });
+  const content = el("div", { class: "drop-empty" });
+  const title = el("div", { class: "drop-title" }, el("span", {}, zone.title));
+  const box = el("div", { class: "drop" + (zone.wide ? " wide" : ""), tabindex: "0", role: "button", "aria-label": zone.title + " : déposer ou choisir un fichier", "data-zone": zone.id },
+    title, el("div", { class: "drop-hint" }, zone.hint), content, input);
+  const choose = () => input.click();
+  box.addEventListener("click", event => { if (!event.target.closest("button,.thumbs")) choose(); });
+  box.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); choose(); } });
+  box.addEventListener("dragover", event => { event.preventDefault(); box.classList.add("over"); });
+  box.addEventListener("dragleave", () => box.classList.remove("over"));
+  box.addEventListener("drop", event => { event.preventDefault(); box.classList.remove("over"); setFiles(input, [...event.dataTransfer.files]); });
+  input.addEventListener("change", () => renderPreview(zone, input, box, content));
+  renderPreview(zone, input, box, content);
+  return box;
+}
+
+function setFiles(input, files) {
+  const transfer = new DataTransfer();
+  files.forEach(file => transfer.items.add(file));
+  input.files = transfer.files;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+async function renderPreview(zone, input, box, content) {
+  const files = [...input.files];
+  clearInterval(state.timers.get(zone.id));
+  box.classList.toggle("filled", files.length > 0);
+  box.querySelector(".drop-title .badge")?.remove();
+  if (!files.length) { content.className = "drop-empty"; content.innerHTML = UPLOAD_ICON; content.append(el("span", {}, "Glisser-déposer ou cliquer")); return; }
+  box.querySelector(".drop-title").append(el("span", { class: "badge ok" }, files.length > 1 ? files.length + " fichiers" : "Prêt"));
+  content.className = "";
+  if (zone.type === "image") {
+    const url = objectUrl(zone.id, files[0]);
+    put(content, el("div", { class: "preview" + (zone.portrait ? " portrait" : "") }, el("img", { src: url, alt: "Aperçu : " + files[0].name }),
+      el("button", { class: "zoom", type: "button", onclick: () => openViewer(files[0].name, "image", url) }, "Agrandir")),
+      el("div", { class: "drop-hint" }, files[0].name + " · " + size(files[0].size)));
+  } else if (zone.type === "frames") {
+    const sorted = files.sort((a, b) => a.name.localeCompare(b.name));
+    const urls = sorted.map((file, index) => objectUrl(zone.id + index, file));
+    const main = el("img", { src: urls[0], alt: "Séquence de vivacité" });
+    const thumbs = urls.map((url, index) => el("img", { src: url, alt: "Image " + (index + 1), class: index ? "" : "on", onclick: () => openViewer(sorted[index].name, "image", url) }));
+    let frame = 0;
+    state.timers.set(zone.id, setInterval(() => { frame = (frame + 1) % urls.length; main.src = urls[frame]; thumbs.forEach((t, i) => t.classList.toggle("on", i === frame)); }, 260));
+    put(content, el("div", { class: "preview portrait" }, main), el("div", { class: "thumbs" }, thumbs));
+  } else if (zone.type === "json") {
+    const text = await files[0].text();
+    let rows = [];
+    try { const data = JSON.parse(text); rows = [["Nom", `${data.given_names} ${data.surname}`], ["Naissance", data.birth_date], ["Structure", data.organization_name], ["Pays", data.country]]; }
+    catch { rows = [["Erreur", "JSON illisible"]]; }
+    put(content, fileRow(files[0], "JSON", "json", () => openViewer(files[0].name, "text", prettyJson(text))), el("div", { class: "kv" }, rows.flatMap(([k, v]) => [el("span", {}, k), el("span", {}, v ?? "—")])));
+  } else {
+    const url = objectUrl(zone.id, files[0]);
+    put(content, fileRow(files[0], "PDF", "", () => openViewer(files[0].name, "pdf", url)));
+  }
+}
+const prettyJson = text => { try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; } };
+function fileRow(file, label, cls, onView) {
+  return el("div", { class: "file" }, el("div", { class: "ico " + cls }, label), el("div", { class: "meta" }, el("div", { class: "name" }, file.name), el("div", { class: "size" }, size(file.size))),
+    el("button", { class: "mini", type: "button", onclick: event => { event.stopPropagation(); onView(); } }, "Aperçu"));
+}
+
+function buildUploads(fund) {
+  put($("uploads"), ...fund.required_documents.map(doc => dropzone({ id: "up_" + doc.document_id, title: doc.label, hint: "PDF", accept: "application/pdf", type: "pdf" })));
+  state.uploadsFor = state.case.application_id;
+}
+async function sampleFile(name, path) {
+  const response = await fetch(`/api/samples/${name}/${path}`);
+  if (!response.ok) throw new Error("Fichier d'exemple introuvable : " + path);
+  const blob = await response.blob();
+  return new File([blob], path.split("/").pop(), { type: blob.type });
+}
+
+const pct = value => (Math.round(value * 1000) / 10).toLocaleString("fr-FR") + " %";
+function gauge(label, value, review, match) {
+  const number = value == null ? null : Number(value);
+  const percent = number == null ? 0 : Math.max(0, Math.min(1, number)) * 100;
+  const color = number == null ? "var(--line)" : number >= match ? "var(--ok)" : number >= review ? "var(--warn)" : "var(--bad)";
+  const fill = el("div", { class: "fill", style: `background:${color}` });
+  requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = percent + "%"; }));
+  const marks = [...new Set([review, match].filter(v => v != null))].map(v => el("div", { class: "mark", style: `left:${v * 100}%`, title: "Seuil " + v }));
+  return el("div", { class: "gauge" }, el("div", { class: "gauge-top" }, el("span", {}, label), el("b", {}, number == null ? "—" : (number * 100).toFixed(1) + " %")),
+    el("div", { class: "track" }, fill, marks), el("div", { class: "gauge-legend" }, el("span", {}, "0"), el("span", {}, review != null && review !== match ? `revue ≥ ${pct(review)}` : ""), el("span", {}, `accepté ≥ ${pct(match)}`)));
+}
+function issuesBlock(list, okText) {
+  if (!list.length) return el("div", { class: "alert ok" }, el("b", {}, okText));
+  return el("div", { class: "alert warn" }, el("b", {}, list.length > 1 ? `${list.length} points à vérifier` : "1 point à vérifier"), el("ul", {}, list.map(i => el("li", {}, i.message + " ", el("code", {}, i.code)))));
+}
+function reviewForm(url, label) {
+  const reviewer = el("input", { value: "validateur-demo", "aria-label": "Validateur" });
+  const reason = el("input", { placeholder: "Pourquoi valider malgré le signalement ?", "aria-label": "Justification" });
+  const button = el("button", { class: "btn success", type: "button" }, label);
+  button.onclick = () => busy(button, "Validation…", async () => {
+    try { render(await post(url, { reviewer_id: reviewer.value, justification: reason.value, corrections: {} })); toast("Décision humaine enregistrée.", "ok"); }
+    catch (error) { toast(error.message, "error"); }
+  });
+  return el("div", { class: "panel reveal" }, el("h3", {}, "Décision du validateur"), el("div", { class: "review" }, el("label", {}, "Validateur", reviewer), el("label", {}, "Justification", reason), button));
+}
+
+const INTAKE_STATUS = {
+  ready_for_analysis: ["ok", "Transmis à l'étape suivante", "Le dossier est complet, lisible et cohérent : l'agent l'a transmis à l'analyse (auto_forward)."],
+  pending_human_review: ["warn", "Revue humaine requise", "Au moins une règle d'escalade s'est déclenchée. Un validateur doit décider."],
+  awaiting_documents: ["warn", "En attente de pièces", "Une pièce obligatoire manque : l'agent a relancé le client (relance simulée)."],
+  rejected: ["bad", "Rejeté par le validateur", "Décision humaine : le dossier ne poursuit pas."],
+};
+function intakeStep(st) {
+  const i = state.intake;
+  if (!i) return st === "ready_for_intake" ? ["active", "Prêt"] : ["", "En attente"];
+  if (i.status === "ready_for_analysis") return ["done", "Étape suivante"];
+  if (i.status === "rejected") return ["warn", "Rejeté"];
+  return ["warn", i.status === "awaiting_documents" ? "Pièces attendues" : "À revoir"];
+}
+function updateStepper(c) {
+  const st = c?.status;
+  const steps = {
+    1: !c ? ["active", "À déposer"] : c.identity.status === "passed" ? ["done", "Conforme"] : st === "identity_review" ? ["warn", "À revoir"] : ["done", "Validé après revue"],
+    2: !c ? ["", "En attente"] : c.face.status === "passed" ? ["done", "Conforme"] : st === "identity_review" ? ["warn", "À revoir"] : ["done", "Validé après revue"],
+    3: !c || st === "identity_review" ? ["", "En attente"] : c.outbox.length ? ["done", "Envoyé"] : ["active", "À envoyer"],
+    4: !c?.outbox.length ? ["", "En attente"] : !c.form ? ["active", "À déposer"] : st === "response_review" ? ["warn", "À revoir"] : ["done", "Complet"],
+    5: intakeStep(st),
+  };
+  document.querySelectorAll("#stepper li").forEach(li => { const [cls, text] = steps[li.dataset.step]; li.className = cls; li.querySelector(".st").textContent = text; });
+}
+
+function renderSide(c) {
+  if (!c) { put($("sideBody"), "Aucun dossier. Dépose une pièce d'identité pour commencer."); $("sideBody").className = "empty"; put($("timeline"), ); return; }
+  const [label, ok] = STATUS[c.status] || [c.status, true];
+  $("sideBody").className = "";
+  put($("sideBody"), el("div", { class: "side-id" }, c.application_id), el("div", { style: "margin:8px 0;display:flex;gap:6px;flex-wrap:wrap" }, el("span", { class: "badge " + (ok ? "ok" : "warn") }, state.handoff ? "Transmis à la Box 2" : label), el("span", { class: "badge" }, c.mode === "real" ? "Données réelles" : "Données fictives")),
+    el("div", { class: "kv" }, el("span", {}, "Demandeur"), el("span", {}, `${c.applicant.given_names} ${c.applicant.surname}`), el("span", {}, "Structure"), el("span", {}, c.applicant.organization_name), el("span", {}, "Programme"), el("span", {}, c.fund.program)));
+  put($("timeline"), ...(state.intake ? state.intake.audit : c.audit).map(a => el("li", {}, a.event_type.replaceAll("_", " "), el("code", {}, "#" + a.sequence + " · " + a.hash))));
+}
+
+function render(c) {
+  state.case = c;
+  const st = c.status, t = c.thresholds || { face_match: .875, face_review: .7, liveness: .4 };
+  const [label, ok] = STATUS[st] || [st, true];
+  badge("b1", st === "identity_review" ? label : "Identité vérifiée", st !== "identity_review");
+  const fields = Object.fromEntries(c.identity.fields.map(f => [f.name, f]));
+  const fieldCard = (name, title) => el("div", { class: "field" }, el("small", {}, title), el("b", {}, fields[name]?.value ?? "—"));
+  const checks = Object.entries(c.identity.checks).map(([key, value]) => el("span", { class: "chip" + (value ? "" : " no") }, (value ? "✓ " : "✕ ") + (CHECK_LABELS[key] || key)));
+  const docInput = $("document");
+  const docThumb = docInput.files[0] ? el("div", { class: "preview" }, el("img", { src: state.urls.get("document"), alt: "Pièce analysée" })) : null;
+  put($("r1"), 
+    el("div", { class: "two reveal" },
+      el("div", { class: "panel" }, el("h3", {}, "Pièce d'identité", el("span", { class: "badge " + (c.identity.status === "passed" ? "ok" : "warn") }, KIND_LABELS[c.identity.kind] || "Type inconnu")),
+        docThumb, el("div", { class: "fields", style: "margin-top:12px" }, fieldCard("full_name", "Nom complet"), fieldCard("document_number", "Numéro"), fieldCard("birth_date", "Naissance"), fieldCard("expiry_date", "Expiration"), fieldCard("nationality", "Nationalité")),
+        el("div", { class: "chips", style: "margin-top:12px" }, checks)),
+      el("div", { class: "panel" }, el("h3", {}, "Reconnaissance faciale", el("span", { class: "badge " + (c.face.status === "passed" ? "ok" : "warn") }, c.face.status === "passed" ? "Concordant" : "À vérifier")),
+        gauge("Similarité selfie / pièce", c.face.similarity, t.face_review, t.face_match), gauge(c.mode === "real" ? "Vivacité (rotation de la tête)" : "Preuve de vivacité", c.face.liveness_score, null, t.liveness),
+        el("div", { class: "drop-hint" }, c.mode === "real" ? "Moteur : " + c.face.engine + " (OpenCV, local). Seuil publié par OpenCV, non recalibré : les cas proches partent en revue." : "Moteur : " + c.face.engine + " (démonstration, visages synthétiques)"))),
+    el("div", { class: "reveal" }, issuesBlock([...c.identity.issues, ...c.face.issues], "Identité vérifiée : aucun signalement.")),
+    st === "identity_review" ? reviewForm(`/api/applications/${c.application_id}/identity-review`, "Valider l'identité") : null);
+
+  const sent = c.outbox.length > 0;
+  $("s3").classList.toggle("locked", st === "identity_review");
+  $("sendBtn").disabled = st !== "identity_verified";
+  badge("b3", sent ? "Envoyé (simulé)" : "", true);
+  if (sent) {
+    const mail = c.outbox[0];
+    put($("r3"), 
+      el("div", { class: "mail reveal" }, el("div", { class: "mail-head" }, el("div", {}, el("span", {}, "À : "), mail.to), el("div", {}, el("span", {}, "Objet : "), mail.subject)), el("div", { class: "mail-body" }, mail.body)),
+      el("div", { class: "two reveal" },
+        el("div", { class: "panel" }, el("h3", {}, "Documents envoyés"), el("div", { class: "tiles" }, c.package.map(name => el("div", { class: "file" }, el("div", { class: "ico" }, "PDF"),
+          el("div", { class: "meta" }, el("div", { class: "name" }, name), el("div", { class: "size" }, "Généré pour ce dossier")),
+          el("button", { class: "mini", type: "button", onclick: () => openViewer(name, "pdf", `/box1/portal/${state.token}/documents/${name}`) }, "Aperçu"))))),
+        el("div", { class: "panel" }, el("h3", {}, "Pièces demandées au client"), el("ul", { class: "checklist" }, c.fund.required_documents.map(d => el("li", {}, d.label))))));
+  } else put($("r3"), );
+
+  $("s4").classList.toggle("locked", !sent);
+  $("responseBtn").disabled = st !== "documents_sent";
+  if (sent && state.uploadsFor !== c.application_id) buildUploads(c.fund);
+  if (c.form) {
+    badge("b4", label, ok);
+    const labels = Object.fromEntries(c.fund.form_fields.map(f => [f.name, f.label]));
+    const pdfUrl = `/api/applications/${c.application_id}/final-form.pdf`;
+    const frame = el("iframe", { class: "pdf-frame", src: pdfUrl + "#toolbar=0&view=FitH", title: "Formulaire de demande" });
+    put($("r4"), 
+      c.mode === "real" ? el("div", { class: "alert warn reveal" }, el("b", {}, "Mode réel"), el("span", {}, "Les vraies attestations ne peuvent pas être vérifiées auprès de la DGI ou de la CNSS : un contrôle humain est toujours demandé.")) : null,
+      el("div", { class: "reveal" }, issuesBlock(c.form.issues, "Réponse complète et conforme aux règles du fonds.")),
+      el("div", { class: "two reveal" },
+        el("div", { class: "panel" }, el("h3", {}, "Formulaire de demande rempli"), el("table", {}, c.form.values.map(v => el("tr", {}, el("th", {}, labels[v.name] || v.name), el("td", {}, v.value ?? "—"))))),
+        el("div", { class: "panel" }, el("h3", {}, "Aperçu du PDF final", el("a", { class: "mini", href: pdfUrl, target: "_blank", rel: "noopener" }, "Ouvrir")), frame)),
+      st === "response_review" ? reviewForm(`/api/applications/${c.application_id}/response-review`, "Valider la réponse") : null,
+      st === "ready_for_intake" && !state.handoff ? el("div", { class: "actions reveal" }, el("button", { class: "btn success", type: "button", id: "handoffBtn", onclick: handoff }, "Transmettre à la Box 2")) : null,
+      state.handoff ? el("div", { class: "alert ok reveal" }, el("b", {}, "Dossier transmis à la Box 2 : voir l'étape 5 ci-dessous.")) : null);
+  } else { badge("b4", ""); put($("r4"), ); }
+  updateStepper(c); renderSide(c);
+}
+
+function confidence(value) {
+  const color = value >= .8 ? "var(--ok)" : value > 0 ? "var(--warn)" : "var(--bad)";
+  return el("span", { class: "conf" }, el("i", {}, el("span", { style: `width:${Math.round(value * 100)}%;background:${color}` })), (value * 100).toFixed(0) + " %");
+}
+const PIECE_LABELS = { identity_document: "Pièce d'identité (vérifiée en Box 1)", balance_sheet: "Bilan", quote: "Devis" };
+function renderIntake() {
+  const i = state.intake;
+  $("s5").classList.toggle("locked", !i);
+  if (!i) { put($("r5")); badge("b5", ""); return; }
+  let [tone, title, text] = INTAKE_STATUS[i.status] || ["warn", i.status, ""];
+  const last = i.decisions.at(-1);
+  if (i.status === "ready_for_analysis" && last?.author_type === "human") text = `Validé par ${last.author} après revue humaine : le dossier passe à l'étape suivante.`;
+  badge("b5", title, tone === "ok");
+  const ruleCards = i.rules.map(r => el("div", { class: "rule " + r.state, title: r.messages.join(" ") },
+    el("b", {}, `${r.rule} · ${r.label}`), el("small", {}, r.state === "triggered" ? "Déclenchée" : r.state === "skipped" ? "Non évaluée (pièces attendues)" : r.rule === "R9" ? "Non applicable" : "OK")));
+  const messages = i.rules.flatMap(r => r.messages.map(m => el("li", {}, `${r.rule} : ${m}`)));
+  const pieces = i.pieces.filter(p => p.piece_type !== "identity_document").map(p => el("div", { class: "panel" },
+    el("h3", {}, PIECE_LABELS[p.piece_type] || p.piece_type, el("span", { class: "badge " + (p.ocr_status === "done" ? "ok" : "warn") }, p.ocr_status === "done" ? "Lisible" : p.ocr_status === "failed" ? "OCR en échec" : "Illisible")),
+    el("table", {}, p.fields.map(f => el("tr", {}, el("th", {}, f.label), el("td", {}, f.value ?? "—", el("div", {}, confidence(f.confidence))))))));
+  const parts = [
+    el("div", { class: "verdict reveal " + tone }, el("h3", {}, title), el("span", {}, text), messages.length && i.status !== "ready_for_analysis" ? el("ul", { style: "margin:4px 0 0;padding-left:18px" }, messages) : null),
+    el("div", { class: "panel reveal" }, el("h3", {}, "Règles de routage"), el("div", { class: "rules" }, ruleCards)),
+    pieces.length ? el("div", { class: "two reveal" }, pieces) : null,
+  ];
+  if (i.status === "awaiting_documents") parts.push(missingBox(i));
+  if (i.status === "pending_human_review") parts.push(intakeDecisionBox(i));
+  if (i.outbox.length) parts.push(el("div", { class: "panel reveal" }, el("h3", {}, "Relances envoyées au client (simulées)"), el("ul", { class: "checklist" }, i.outbox.map(m => el("li", {}, `${m.subject} — ${m.body}`)))));
+  parts.push(el("div", { class: "panel reveal" }, el("h3", {}, "Décisions"), el("table", {}, i.decisions.map(d => el("tr", {}, el("th", {}, `${d.type} · ${d.author_type === "human" ? d.author : "agent"}`), el("td", {}, d.justification))))));
+  put($("r5"), ...parts);
+  updateStepper(state.case); renderSide(state.case);
+}
+function missingBox(i) {
+  const zones = i.missing_pieces.map(type => dropzone({ id: "missing_" + type, title: PIECE_LABELS[type] || type, hint: "PDF demandé par la relance", accept: "application/pdf", type: "pdf" }));
+  const send = el("button", { class: "btn", type: "button" }, "Envoyer les pièces");
+  const wait = el("button", { class: "btn secondary", type: "button" }, "Simuler : pas de réponse du client");
+  send.onclick = () => busy(send, "Traitement…", async () => {
+    const data = new FormData();
+    i.missing_pieces.forEach(type => { const f = $("missing_" + type)?.files[0]; if (f) data.append(type, f); });
+    if (![...data.keys()].length) { toast("Dépose au moins une pièce.", "error"); return; }
+    try { state.intake = await api(`/api/intake/${i.dossier_id}/documents`, { method: "POST", body: data }); renderIntake(); toast("Pièces reçues : dossier retraité.", "ok"); }
+    catch (error) { toast(error.message, "error"); }
+  });
+  wait.onclick = () => busy(wait, "Relance…", async () => {
+    try { state.intake = await post(`/api/intake/${i.dossier_id}/no-response`); renderIntake(); toast(state.intake.status === "awaiting_documents" ? "Nouvelle relance envoyée." : "Toujours rien après 2 relances : escalade (R5).", "ok"); }
+    catch (error) { toast(error.message, "error"); }
+  });
+  const box = el("div", { class: "panel reveal" }, el("h3", {}, `Pièces attendues (relance ${i.reminder_count} sur 2)`), el("div", { class: "drops" }, zones), el("div", { class: "actions" }, send, wait));
+  const followup = state.sample?.followup;
+  if (followup) setTimeout(async () => { for (const [type, path] of Object.entries(followup)) { const input = $("missing_" + type); if (input && !input.files.length) setFiles(input, [await sampleFile(state.sample.name, path)]); } }, 0);
+  return box;
+}
+function intakeDecisionBox(i) {
+  const reviewer = el("input", { value: "validateur-demo", "aria-label": "Validateur" });
+  const reason = el("input", { placeholder: "Motif de la décision", "aria-label": "Justification" });
+  const decide = approve => async () => {
+    try { state.intake = await post(`/api/intake/${i.dossier_id}/decision`, { reviewer_id: reviewer.value, approve, justification: reason.value }); renderIntake(); toast("Décision humaine enregistrée.", "ok"); }
+    catch (error) { toast(error.message, "error"); }
+  };
+  const ok = el("button", { class: "btn success", type: "button" }, "Valider : étape suivante");
+  const no = el("button", { class: "btn secondary", type: "button" }, "Rejeter");
+  ok.onclick = () => busy(ok, "Enregistrement…", decide(true)); no.onclick = () => busy(no, "Enregistrement…", decide(false));
+  return el("div", { class: "panel reveal" }, el("h3", {}, "Décision du validateur"),
+    el("div", { class: "review" }, el("label", {}, "Validateur", reviewer), el("label", {}, "Justification", reason), el("div", { class: "decision-row" }, ok, no)));
+}
+
+function handoffCard(data) {
+  const d = data.dossier;
+  return el("div", { class: "success reveal" }, el("h3", {}, "Dossier transmis à l'agent Intake (Box 2)"),
+    el("div", { class: "fields" }, [["Dossier", d.dossier_id], ["Statut", d.status], ["Montant demandé", `${d.requested_amount} ${d.currency}`], ["Pièces", d.pieces.map(p => p.piece_type).join(", ")]]
+      .map(([k, v]) => el("div", { class: "field" }, el("small", {}, k), el("b", {}, v)))));
+}
+async function handoff() {
+  await busy($("handoffBtn"), "Transmission…", async () => {
+    try {
+      const data = await post(`/api/applications/${state.case.application_id}/handoff`);
+      state.handoff = data; state.intake = data.intake; render(data.case); renderIntake();
+      toast("Dossier transmis à l'agent Intake.", "ok"); $("s5").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    catch (error) { toast(error.message, "error"); }
+  });
+}
+async function fillResponseFromSample() {
+  if (!state.sample) return;
+  for (const [key, path] of Object.entries(state.sample.response)) { const input = $("up_" + key); if (input) setFiles(input, [await sampleFile(state.sample.name, path)]); }
+}
+
+$("load").onclick = () => busy($("load"), "Chargement…", async () => {
+  try {
+    const sample = state.manifest.cases.find(c => c.name === $("sample").value);
+    setFiles($("document"), [await sampleFile(sample.name, sample.document)]);
+    setFiles($("selfie"), [await sampleFile(sample.name, sample.selfie)]);
+    setFiles($("frames"), await Promise.all(sample.frames.map(p => sampleFile(sample.name, p))));
+    setFiles($("applicant"), [await sampleFile(sample.name, sample.applicant)]);
+    state.sample = sample; toast("Exemple chargé : vérifie les aperçus puis lance l'analyse.", "ok");
+  } catch (error) { toast(error.message, "error"); }
+});
+
+$("startBtn").onclick = () => {
+  const missing = currentZones().filter(z => !z.optional && !$(z.id).files.length).map(z => z.title);
+  if (missing.length) { toast("À déposer : " + missing.join(", "), "error"); return; }
+  if ($("frames").files.length < 4) { toast("Il faut au moins 4 images de vivacité.", "error"); return; }
+  return busy($("startBtn"), "Analyse en cours…", async () => {
+    try {
+      const data = new FormData();
+      data.append("applicant", state.mode === "real" ? realApplicant() : await $("applicant").files[0].text());
+      data.append("mode", state.mode);
+      if ($("document_back")?.files[0]) data.append("document_back", $("document_back").files[0]);
+      data.append("document", $("document").files[0]); data.append("selfie", $("selfie").files[0]);
+      [...$("frames").files].forEach(f => data.append("frames", f));
+      state.token = null; state.handoff = null; state.intake = null; state.uploadsFor = null; renderIntake(); put($("uploads"), );
+      render(await api("/api/applications", { method: "POST", body: data }));
+      $("r1").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (error) { toast(error.message, "error"); }
+  });
+};
+
+$("sendBtn").onclick = () => busy($("sendBtn"), "Préparation…", async () => {
+  try { const data = await post(`/api/applications/${state.case.application_id}/send`); state.token = data.token; render(data.case); await fillResponseFromSample(); toast("Documents préparés et lien envoyé (simulé).", "ok"); $("s3").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  catch (error) { toast(error.message, "error"); }
+});
+
+$("responseBtn").onclick = () => busy($("responseBtn"), "Lecture des documents…", async () => {
+  try {
+    const data = new FormData();
+    state.case.fund.required_documents.forEach(doc => { const file = $("up_" + doc.document_id)?.files[0]; if (file) data.append(doc.document_id, file); });
+    await api(`/box1/portal/${state.token}/response`, { method: "POST", body: data });
+    render(await api(`/api/applications/${state.case.application_id}`));
+    $("r4").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) { toast(error.message, "error"); }
+});
+
+$("resetBtn").onclick = () => { if (!state.case || confirm("Abandonner le dossier en cours et recommencer ?")) location.reload(); };
+
+async function init() {
+  put($("identityDrops"), ...currentZones().map(dropzone));
+  try {
+    state.config = await api("/api/config");
+    if (!state.config.real_mode_available) { $("modeReal").disabled = true; $("modeReal").title = state.config.real_mode_error || "Mode réel indisponible"; }
+    else if (location.hash === "#real") setMode("real");
+  } catch (error) { toast(error.message, "error"); }
+  updateStepper(null);
+  try {
+    state.manifest = await api("/api/samples");
+    $("folder").textContent = "Exemples : " + state.manifest.folder;
+    for (const group of [["identite", "Cas d'identité"], ["reponse_client", "Cas de réponse client"], ["intake", "Cas de l'agent Intake (Box 2)"]]) {
+      const optgroup = el("optgroup", { label: group[1] });
+      state.manifest.cases.filter(c => c.category === group[0]).forEach(c => optgroup.append(el("option", { value: c.name }, c.name.replaceAll("_", " ") + (c.category === "intake" ? " · Box 2 : " + c.expected_intake.rules.join(", ") : c.expected_issues.length ? " · à signaler" : " · conforme"))));
+      $("sample").append(optgroup);
+    }
+  } catch (error) { toast(error.message, "error"); }
+}
+init();
+</script>
+</body>
+</html>

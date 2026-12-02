@@ -3,9 +3,9 @@
 ## `gen_fixtures.py` : générateur des fixtures fictives
 
 Il produit, dans `fixtures/` :
-- `dossiers/DOS-FICT-NNN.json` : un dossier de test fictif par fichier (23 actuellement) ;
+- `dossiers/DOS-FICT-NNN.json` : un dossier de test fictif par fichier (27 actuellement) ;
 - `dossiers/_sensitive_list.json` : la liste sensible fictive (règle R1) ;
-- `open-questions/QNN-FICT-NNN.json` : les fixtures-questions, sans routage attendu (1 actuellement, pour Q12).
+- `open-questions/QNN-FICT-NNN.json` : les fixtures-questions, sans routage attendu (aucune actuellement).
 
 Il ne touche pas aux fichiers `README.md`. Les fichiers sont écrits en UTF-8 avec des fins de ligne LF. La sortie est déterministe : deux exécutions produisent exactement les mêmes octets.
 

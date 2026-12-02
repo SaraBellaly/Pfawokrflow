@@ -6,3 +6,10 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Documents synthétiques régénérés par la démo Box 1
+samples/
+
+# Modèles OpenCV téléchargés (tools/download_face_models.py)
+models/
+.DS_Store

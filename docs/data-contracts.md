@@ -99,10 +99,8 @@ Ce sont les champs que l'extraction doit produire. Le seuil de confiance s'appli
 
 | `author_type` | `decision_type` autorisés |
 |---|---|
-| `agent` | `auto_approve`, `escalate` (Q7, provisoire), `request_documents` |
-| `human` | `human_approve`, `human_reject`, `request_documents` |
-
-`request_documents` est accepté pour les deux auteurs tant que Q15 n'est pas tranchée.
+| `agent` | `auto_forward`, `escalate`, `request_documents` (Q15) |
+| `human` | `human_approve`, `human_reject` |
 
 ## 7. `Dossier`
 
@@ -120,7 +118,8 @@ Ce sont les champs que l'extraction doit produire. Le seuil de confiance s'appli
 | `final_decision` | `Decision` \| null | `null` | Voir les invariants |
 
 **Invariants** :
-- `status = approved` exige `final_decision.decision_type` dans {`auto_approve`, `human_approve`}.
+- `status = ready_for_analysis` exige `final_decision.decision_type` dans {`auto_forward`, `human_approve`}.
+- `status = approved` exige `final_decision.decision_type = human_approve`.
 - `status = rejected` exige `final_decision.decision_type = human_reject`.
 
 ## 8. `AuditEvent`

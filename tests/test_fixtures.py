@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from core.names import name_key
 from core.models import (
     ALLOWED_COUNTRIES,
     CONFIDENCE_THRESHOLD,
@@ -27,7 +28,6 @@ from core.models import (
 
 FIXTURES_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "dossiers"
 FIXTURE_FILES = sorted(FIXTURES_DIR.glob("DOS-FICT-*.json"))
-QUESTION_FILES = sorted((FIXTURES_DIR.parent / "open-questions").glob("*.json"))
 SENSITIVE_RULES = {"R1", "R2", "R3", "R5", "R6", "R7"}  # R8 hors MVP
 REQUIRED_SCENARIOS = {"complete_simple", "missing_piece", "unreadable_field", "high_amount",
                       "sensitive_list", "inconsistency"}
@@ -40,10 +40,10 @@ def load(path: Path) -> dict:
 SENSITIVE = load(FIXTURES_DIR / "_sensitive_list.json")
 
 
-def listed_by_client_id(client: Client) -> bool:
-    # Seule la correspondance par identifiant est vérifiée : la comparaison des noms
-    # n'est pas tranchée (Q16) et n'est donc pas encodée ici.
-    return any(entry["client_id"] == client.client_id for entry in SENSITIVE["entries"])
+def listed(client: Client) -> bool:
+    # Q16 (option C) : correspondance par client_id ou par nom normalisé (forme juridique ignorée).
+    return any(entry["client_id"] == client.client_id or name_key(entry["legal_name"]).core == name_key(client.legal_name).core
+               for entry in SENSITIVE["entries"])
 
 
 @pytest.fixture(params=FIXTURE_FILES, ids=lambda p: p.stem)
@@ -83,12 +83,12 @@ def test_routing_status_decision_mapping(fixture: dict) -> None:
     routing, rules = exp["routing"], exp["triggered_rules"]
     assert routing in {"simple", "sensitive", None}
     if routing == "simple":
-        assert (exp["status"], exp["decision_type"], rules) == ("approved", "auto_approve", ["R9"])
+        assert (exp["status"], exp["decision_type"], rules) == ("ready_for_analysis", "auto_forward", ["R9"])
     elif routing == "sensitive":
         assert (exp["status"], exp["decision_type"]) == ("pending_human_review", "escalate")
         assert rules and set(rules) <= SENSITIVE_RULES
     else:  # null : dossier en attente de pièces
-        assert (exp["status"], exp["decision_type"], rules) == ("awaiting_documents", None, ["R4"])
+        assert (exp["status"], exp["decision_type"], rules) == ("awaiting_documents", "request_documents", ["R4"])
         assert exp["missing_pieces"], "un dossier en attente doit avoir une pièce manquante"
 
 
@@ -118,13 +118,15 @@ def test_expected_pieces_consistent(fixture: dict) -> None:
 
 
 def test_threshold_rules_consistent(fixture: dict) -> None:
-    """R2 et R3 : si et seulement si leur condition est vraie. R1 : implication par client_id."""
+    """R1, R2 et R3 : si et seulement si leur condition est vraie, pour un dossier complet (Q12)."""
     client = Client.model_validate_json(json.dumps(fixture["client"]))
     amount = Decimal(fixture["dossier"]["requested_amount"])
     rules = set(fixture["expected"]["triggered_rules"])
     assert "R8" not in rules, "R8 est hors MVP"
-    if listed_by_client_id(client):
-        assert "R1" in rules
+    if fixture["expected"]["missing_pieces"] and fixture["dossier"]["reminder_count"] < MAX_REMINDERS:
+        assert rules == {"R4"}  # Q12 : attente des pièces d'abord, rien d'autre n'est évalué
+        return
+    assert ("R1" in rules) == listed(client)
     assert ("R2" in rules) == (client.country not in ALLOWED_COUNTRIES)
     assert ("R3" in rules) == (amount > HIGH_AMOUNT_THRESHOLD_EUR)  # 50 000,00 exactement : pas R3
 
@@ -133,7 +135,7 @@ def test_missing_and_unreadable_rules_consistent(fixture: dict) -> None:
     exp = fixture["expected"]
     rules = set(exp["triggered_rules"])
     reminders = fixture["dossier"]["reminder_count"]
-    # Implications seulement : aucun ordre d'évaluation entre R1/R2/R3 et R4/R5 n'est encodé (Q12).
+    # Q12 : un dossier incomplet avec moins de 2 relances déclenche R4 seule.
     if "R4" in rules:
         assert exp["missing_pieces"] and reminders < MAX_REMINDERS
     if "R5" in rules:
@@ -143,21 +145,3 @@ def test_missing_and_unreadable_rules_consistent(fixture: dict) -> None:
         has_bad_piece = any(p["ocr_status"] in {"failed", "unreadable"} for p in exp["pieces"]
                             if PieceType(p["piece_type"]) in MANDATORY_PIECE_TYPES)
         assert ("R6" in rules) == has_bad_piece
-
-
-# --- Fixtures-questions (fixtures/open-questions/) ------------------------------
-# Elles illustrent un cas dont le résultat dépend d'une question non tranchée.
-# Aucune assertion de routage : on vérifie seulement qu'elles se chargent.
-
-def test_question_fixtures_exist() -> None:
-    assert QUESTION_FILES, "au moins une fixture-question attendue (Q12)"
-
-
-@pytest.mark.parametrize("path", QUESTION_FILES, ids=lambda p: p.stem)
-def test_question_fixture_loads(path: Path) -> None:
-    data = load(path)
-    assert data["_fictitious"] is True
-    client = Client.model_validate_json(json.dumps(data["client"]))
-    dossier = Dossier.model_validate_json(json.dumps(data["dossier"]))
-    assert dossier.client_id == client.client_id
-    assert data["open_question"]["id"].startswith("Q")
