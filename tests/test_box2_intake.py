@@ -14,7 +14,7 @@ from box2.intake import IntakeAgent, IntakeError
 from box2.scenarios import INTAKE_SCENARIOS, financial_documents, intake_inputs
 from core.models import DossierStatus, PieceType
 
-SENSITIVE = json.loads((Path(__file__).resolve().parents[1] / "fixtures" / "dossiers" / "_sensitive_list.json").read_text())["entries"]
+SENSITIVE = json.loads((Path(__file__).resolve().parents[1] / "fixtures" / "dossiers" / "_sensitive_list.json").read_text(encoding="utf-8"))["entries"]
 SCENARIOS = {item.name: item for item in INTAKE_SCENARIOS}
 
 
