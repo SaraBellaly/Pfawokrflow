@@ -44,7 +44,8 @@
     "project_description": "Prévision de la demande et calcul automatique des tournées (projet fictif)",
     "project_total_cost": "75000.00",
     "requested_amount": "42000.00",
-    "own_contribution": "33000.00"
+    "own_contribution": "33000.00",
+    "beneficial_owners": "Salma Fictif-Foc, 1994-06-21, 70 %; Yanis Fictif-Foc, 1991-09-02, 30 %"
   },
   "budget": [
     {
@@ -111,6 +112,13 @@
       "R9"
     ],
     "intake_status": "ready_for_analysis",
+    "compliance": {
+      "status": "compliance_cleared",
+      "alerts": [],
+      "conditions": [
+        "EXPENSE_PROOF_REQUIRED"
+      ]
+    },
     "analysis": {
       "grid_version": "grille-subvention-v1",
       "score": 86,

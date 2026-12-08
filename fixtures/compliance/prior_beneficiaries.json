@@ -1,0 +1,21 @@
+{
+  "_fictitious": true,
+  "_notice": "Registre fictif des bénéficiaires antérieurs du fonds, créé pour les tests (article 5 de la politique de conformité fictive).",
+  "fund_id": "FUND-FICT-SUBV-001",
+  "entries": [
+    {
+      "entry_id": "BEN-FICT-001",
+      "organization": "Brasserie Orbite (FICTIF) SARL",
+      "registration_number": "FICT-RC-BEN-001",
+      "granted_on": "2025-09-15",
+      "amount": "25000.00"
+    },
+    {
+      "entry_id": "BEN-FICT-002",
+      "organization": "Ancien Projet Nadir (FICTIF) SA",
+      "registration_number": "FICT-RC-BEN-002",
+      "granted_on": "2022-03-01",
+      "amount": "18000.00"
+    }
+  ]
+}

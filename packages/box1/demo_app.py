@@ -29,6 +29,10 @@ from box1.service import ApplicationCase, Box1Error, Box1Service
 from analysis.agent import AnalysisAgent, AnalysisError, AnalysisReport
 from analysis.llm import OllamaClient
 from box2.intake import IntakeAgent, IntakeCase, IntakeError
+from compliance.agent import ComplianceAgent, ComplianceError, ComplianceReport, kyc_from_box1
+from compliance.policy import load_prior_beneficiaries
+from compliance.rag import OllamaEmbedder, PolicyIndex, load_policy
+from compliance.screening import load_sanctions_list
 from core.models import PieceType
 
 SENSITIVE_LIST = Path(__file__).resolve().parents[2] / "fixtures" / "dossiers" / "_sensitive_list.json"
@@ -53,6 +57,23 @@ def analysis_view(report: AnalysisReport | None) -> dict | None:
                           "comment": item.comment} for item in card.criteria],
             "note": {"summary": note.summary, "strengths": note.strengths, "concerns": note.concerns, "source": note.source,
                      "status": note.status, "model": note.model, "seconds": note.seconds, "rejected_numbers": note.rejected_numbers}}
+
+
+def compliance_view(report: ComplianceReport | None) -> dict | None:
+    if report is None:
+        return None
+
+    def finding(item) -> dict:
+        alert = item.sanction
+        return {"kind": item.kind.value, "code": item.code, "article": item.article_id, "level": item.level.value if item.level else None,
+                "message": item.message, "rag_hit": item.rag_hit,
+                "sources": [{"article": source.article_id, "title": source.title, "excerpt": source.excerpt, "score": source.score} for source in item.sources],
+                "sanction": {"entry_id": alert.entry_id, "listed_name": alert.listed_name, "program": alert.program, "match": alert.match.value,
+                             "score": alert.score} if alert and alert.entry_id else None}
+
+    return {"sanctions_list": report.sanctions_list, "sanctions_sha256": report.sanctions_sha256[:12], "policy": report.policy,
+            "policy_sha256": report.policy_sha256[:12], "rag_method": report.rag_method, "frozen": report.frozen,
+            "subjects": [item.label for item in report.subjects], "findings": [finding(item) for item in report.findings]}
 
 
 class IntakeDecisionRequest(BaseModel):
@@ -132,7 +153,7 @@ async def _image(upload: UploadFile) -> Image.Image:
 
 def create_demo_app(samples_dir: Path, *, ocr: OcrEngine | None = None, face: HogFaceEngine | None = None,
                     clock: Callable[[], datetime] | None = None, today: date | None = None,
-                    real_face: OpenCvFaceEngine | None | bool = True, llm=True) -> FastAPI:
+                    real_face: OpenCvFaceEngine | None | bool = True, llm=True, embedder=True) -> FastAPI:
     manifest_path = samples_dir / "manifest.json"
     current_day = today or date.today()
     if not manifest_path.exists() or json.loads(manifest_path.read_text(encoding="utf-8")).get("version") != SAMPLES_VERSION \
@@ -156,15 +177,37 @@ def create_demo_app(samples_dir: Path, *, ocr: OcrEngine | None = None, face: Ho
 
     engines = {"synthetic": thresholds(service.face_engine), "real": thresholds(service.real_face_engine)}
 
-    def view(case: ApplicationCase) -> dict:
-        return case_view(case) | {"mode": case.mode, "thresholds": engines[case.mode]}
-
     intake = IntakeAgent(LockedOcr(service.ocr) if not isinstance(service.ocr, LockedOcr) else service.ocr,
                          json.loads(SENSITIVE_LIST.read_text(encoding="utf-8"))["entries"], clock=service.clock)
+
+    def open_intake(case: ApplicationCase) -> None:
+        """Documents validés par la Box 1 : le dossier part aussitôt à l'agent Intake, sans clic ni validateur."""
+        client, dossier = case.handoff
+        intake.open_case(client, dossier, service.intake_files(case.application_id), list(case.audit))
+
+    service.on_handoff = open_intake
+
+    def view(case: ApplicationCase) -> dict:
+        handoff = None
+        if case.handoff is not None:
+            client, dossier = case.handoff
+            handoff = {"client": client.model_dump(mode="json"), "dossier": dossier.model_dump(mode="json")}
+        opened = intake.cases.get(case.application_id)
+        return case_view(case) | {"mode": case.mode, "thresholds": engines[case.mode], "handoff": handoff,
+                                  "intake": full_view(case.application_id) if opened else None}
     if llm is True:
         client = OllamaClient()
         llm = client if client.available() else None
     analysis = AnalysisAgent(llm or None, clock=service.clock)
+    if embedder is True:  # embeddings Ollama si le modèle est installé, sinon recherche par mots
+        local = OllamaEmbedder()
+        embedder = local if local.available() else None
+    compliance = ComplianceAgent(load_sanctions_list(), PolicyIndex(load_policy(), embedder or None),
+                                 load_prior_beneficiaries(), clock=service.clock)
+
+    def full_view(dossier_id: str) -> dict:
+        return intake_view(intake.cases[dossier_id]) | {"analysis": analysis_view(analysis.reports.get(dossier_id)),
+                                                        "compliance": compliance_view(compliance.reports.get(dossier_id))}
     app = FastAPI(title="Démo Box 1", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
     app.state.service = service
@@ -172,6 +215,10 @@ def create_demo_app(samples_dir: Path, *, ocr: OcrEngine | None = None, face: Ho
 
     @app.exception_handler(AnalysisError)
     async def analysis_error(_: Request, exc: AnalysisError) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    @app.exception_handler(ComplianceError)
+    async def compliance_error(_: Request, exc: ComplianceError) -> JSONResponse:
         return JSONResponse({"detail": str(exc)}, status_code=409)
 
     @app.exception_handler(IntakeError)
@@ -200,7 +247,8 @@ def create_demo_app(samples_dir: Path, *, ocr: OcrEngine | None = None, face: Ho
     @app.get("/api/config")
     def config() -> dict:
         return {"real_mode_available": service.real_face_engine is not None, "real_mode_error": real_error, "engines": engines,
-                "llm": {"available": analysis.llm is not None, "model": getattr(analysis.llm, "model", None)}}
+                "llm": {"available": analysis.llm is not None, "model": getattr(analysis.llm, "model", None)},
+                "rag": compliance.index.method}
 
     @app.get("/api/samples")
     def samples() -> dict:
@@ -249,26 +297,12 @@ def create_demo_app(samples_dir: Path, *, ocr: OcrEngine | None = None, face: Ho
         token = service.send_documents(application_id)
         return {"token": token, "case": view(service.cases[application_id])}
 
-    @app.post("/api/applications/{application_id}/response-review")
-    def response_review(application_id: str, body: ReviewRequest) -> dict:
-        get_case(application_id)
-        return view(service.complete_review(application_id, body.reviewer_id, body.justification, body.corrections))
-
     @app.get("/api/applications/{application_id}/final-form.pdf")
     def final_form(application_id: str) -> Response:
         case = get_case(application_id)
         if case.final_form_pdf is None:
             raise HTTPException(404, "Formulaire non disponible.")
         return Response(case.final_form_pdf, media_type="application/pdf", headers={"Content-Disposition": 'inline; filename="formulaire_demande.pdf"'})
-
-    @app.post("/api/applications/{application_id}/handoff")
-    def handoff(application_id: str) -> dict:
-        get_case(application_id)
-        client, dossier = service.create_intake_dossier(application_id)
-        case = service.cases[application_id]
-        intake_case = intake.open_case(client, dossier, service.intake_files(application_id), list(case.audit))
-        return {"client": client.model_dump(mode="json"), "dossier": dossier.model_dump(mode="json"), "case": view(case),
-                "intake": intake_view(intake_case)}
 
     def get_intake(dossier_id: str) -> str:
         if dossier_id not in intake.cases:
@@ -277,7 +311,7 @@ def create_demo_app(samples_dir: Path, *, ocr: OcrEngine | None = None, face: Ho
 
     @app.get("/api/intake/{dossier_id}")
     def read_intake(dossier_id: str) -> dict:
-        return intake_view(intake.cases[get_intake(dossier_id)])
+        return full_view(get_intake(dossier_id))
 
     @app.post("/api/intake/{dossier_id}/no-response")
     def no_response(dossier_id: str) -> dict:
@@ -305,16 +339,25 @@ def create_demo_app(samples_dir: Path, *, ocr: OcrEngine | None = None, face: Ho
     @app.post("/api/analysis/{dossier_id}")
     def run_analysis(dossier_id: str) -> dict:
         get_intake(dossier_id)
-        form = service.cases[dossier_id].form if dossier_id in service.cases else None
-        values = {item.name: item.value for item in form.values} if form else {}
-        analysis.analyse(intake.cases[dossier_id], values)
-        return intake_view(intake.cases[dossier_id]) | {"analysis": analysis_view(analysis.reports.get(dossier_id))}
+        application = service.cases.get(dossier_id)
+        values = {item.name: item.value for item in application.form.values} if application and application.form else {}
+        case = intake.cases[dossier_id]
+        analysis.analyse(case, values)
+        # Aussitôt après l'analyse, sans clic : contrôle de conformité (KYC, bénéficiaires effectifs, sanctions, politique).
+        compliance.check(case, values, kyc_from_box1(application) if application else None, application.applicant if application else None)
+        return full_view(dossier_id)
+
+    @app.post("/api/compliance/{dossier_id}/review")
+    def compliance_review(dossier_id: str, body: IntakeDecisionRequest) -> dict:
+        get_intake(dossier_id)
+        compliance.review(intake.cases[dossier_id], body.reviewer_id, body.approve, body.justification)
+        return full_view(dossier_id)
 
     @app.post("/api/analysis/{dossier_id}/decision")
     def committee(dossier_id: str, body: IntakeDecisionRequest) -> dict:
         get_intake(dossier_id)
         analysis.committee_decision(intake.cases[dossier_id], body.reviewer_id, body.approve, body.justification)
-        return intake_view(intake.cases[dossier_id]) | {"analysis": analysis_view(analysis.reports.get(dossier_id))}
+        return full_view(dossier_id)
 
     @app.post("/api/intake/{dossier_id}/decision")
     def intake_decision(dossier_id: str, body: IntakeDecisionRequest) -> dict:

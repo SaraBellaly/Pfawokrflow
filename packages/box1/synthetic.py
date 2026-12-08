@@ -292,7 +292,9 @@ def client_form_values(requested: str = "30000.00", total: str = "60000.00", own
 def build_client_response(person: SyntheticPerson, form_template: bytes, today: date, *, values: dict[str, str] | None = None,
                           omit: tuple[str, ...] = (), tax: dict | None = None, social: dict | None = None, scanned: bool = False,
                           intake: str = "intake_simple", organization: str | None = None) -> dict[str, bytes]:
-    form_values = client_form_values() | (values or {})
+    # Le demandeur, seul associé, est le bénéficiaire effectif déclaré (contrôlé par l'agent Conformité).
+    owner = {"beneficial_owners": f"{person.given_names} {person.surname}, {person.birth_date.isoformat()}, 100 %"}
+    form_values = client_form_values() | owner | (values or {})
     files = {"application_form": fill_form(form_template, form_values)}
     make_certificate = (lambda lines, name: scanned_pdf(lines, f"{person.key}-{name}")) if scanned else (lambda lines, name: text_pdf(lines))
     files["tax_certificate"] = make_certificate(certificate_lines(person, "tax", today, **(tax or {})), "tax")

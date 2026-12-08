@@ -48,7 +48,7 @@ Le type de client (entreprises seulement ou aussi particuliers) est **à tranche
 | **Décaissement réel** | Il exige une intégration bancaire et des garanties de sécurité hors de portée d'un MVP de 6 semaines. Il présente aussi un risque en cas d'erreur. |
 | **Envoi réel d'emails** | Il présente un risque d'envoi à de vraies adresses et demande une infrastructure SMTP et la gestion des désinscriptions. Au MVP, les relances sont simulées et tracées (`client_reminder_sent`). |
 | **Ingestion email complète** (parsing de boîte mail, pièces jointes, fils) | Elle est complexe (formats, MIME, spam, rattachement au bon dossier) et apporte peu à la démonstration du parcours. Au MVP, la soumission se fait uniquement par upload. |
-| **RAG avancé** sur la politique de crédit (KYC/AML complet) | Il demande un corpus réglementaire validé et une évaluation dédiée. Au MVP, la conformité se limite à la liste sensible fictive (R1) et à la liste des pays (R2). pgvector est mis en place mais non exploité en profondeur. |
+| **RAG avancé** sur la politique de crédit (KYC/AML complet) | Il demande un corpus réglementaire validé et une évaluation dédiée. L'agent Conformité (voir `compliance.md`) applique une politique **fictive** en 9 articles, en code, et retrouve les articles par un RAG simple (embeddings Ollama ou recherche par mots, index en mémoire). pgvector n'est pas encore exploité. |
 | **Incohérence « montant demandé supérieur au devis TTC »** (ancien R7 c) | Non validé par l'équipe. |
 | **Incohérence « nom sur la pièce d'identité différent du représentant légal »** (ancien R7 d) | Non validé par l'équipe. |
 | **Escalade pour pièce d'identité expirée** (ancienne règle R8, voir Q13) | Non validé par l'équipe. |

@@ -23,6 +23,11 @@ from core.models import (GENESIS_HASH, AuditEvent, AuditEventType, Client, Dossi
 from db.audit import compute_audit_hash
 
 
+AGENT_ID = "box1-agent"
+# Pièces financières laissées à l'Intake si elles manquent : la Box 2 relance le client (R4, décision D3).
+INTAKE_HANDLED_DOCUMENTS = {"balance_sheet", "quote"}
+
+
 class Box1Error(RuntimeError):
     pass
 
@@ -68,9 +73,12 @@ def verify_audit_chain(events: list[AuditEvent]) -> bool:
 class Box1Service:
     def __init__(self, fund: FundProfile, ocr: OcrEngine, face: FaceEngine, registry: CertificateRegistry,
                  tokens: PortalTokens, portal_base_url: str = "http://localhost:8000/box1/portal",
-                 clock: Callable[[], datetime] | None = None, real_face: FaceEngine | None = None) -> None:
+                 clock: Callable[[], datetime] | None = None, real_face: FaceEngine | None = None,
+                 on_handoff: Callable[[ApplicationCase], None] | None = None) -> None:
         self.fund, self.ocr, self.face_engine, self.registry, self.tokens = fund, ocr, face, registry, tokens
         self.real_face_engine = real_face
+        # Appelé dès qu'un dossier validé est transmis à l'Intake (par exemple pour ouvrir le dossier Box 2).
+        self.on_handoff = on_handoff
         self.portal_base_url = portal_base_url.rstrip("/")
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.cases: dict[str, ApplicationCase] = {}
@@ -151,6 +159,11 @@ class Box1Service:
         return self.cases[application_id]
 
     def receive_response(self, application_id: str, files: dict[str, bytes]) -> ApplicationCase:
+        """Contrôle les documents du client et décide seul, sans validateur humain.
+
+        Aucun signalement bloquant : documents validés, dossier transmis aussitôt à l'Intake.
+        Au moins un signalement bloquant : documents invalidés, le client reçoit les motifs.
+        """
         case = self.cases[application_id]
         if case.status is not CaseStatus.DOCUMENTS_SENT:
             raise ResponseAlreadyReceived("réponse déjà reçue ou dossier non prêt")
@@ -159,16 +172,28 @@ class Box1Service:
         self._audit(case, AuditEventType.CLIENT_RESPONSE_RECEIVED, {"documents": {name: hashlib.sha256(content).hexdigest() for name, content in sorted(files.items())}})
         case.form = self._build_form(case, files, now)
         case.final_form_pdf = build_form(self.fund, application_id, {item.name: item.value or "" for item in case.form.values}, "Formulaire de demande")
-        case.status = CaseStatus.READY_FOR_INTAKE if case.form.status is ReviewStatus.PASSED else CaseStatus.RESPONSE_REVIEW
+        validated = case.form.status is ReviewStatus.PASSED
+        blocking = [item for item in case.form.issues if item.blocking]
+        case.status = CaseStatus.READY_FOR_INTAKE if validated else CaseStatus.RESPONSE_REJECTED
         self._audit(case, AuditEventType.APPLICATION_FORM_COMPLETED, {"status": case.form.status.value, "issues": [item.code for item in case.form.issues],
-                    "form_sha256": hashlib.sha256(case.final_form_pdf).hexdigest()})
+                    "blocking_issues": [item.code for item in blocking], "decision": "auto_validated" if validated else "auto_rejected",
+                    "decided_by": AGENT_ID, "form_sha256": hashlib.sha256(case.final_form_pdf).hexdigest()})
+        if not validated:
+            reasons = "\n".join(f"- {item.message}" for item in blocking)
+            case.outbox.append({"to": case.applicant.email, "subject": f"{self.fund.program_name} : documents non conformes",
+                                "body": f"Bonjour,\n\nVos documents n'ont pas pu être validés :\n{reasons}\n", "delivery": "simulated"})
+            return case
+        self.create_intake_dossier(application_id)
+        if self.on_handoff is not None:
+            self.on_handoff(case)
         return case
 
     def _build_form(self, case: ApplicationCase, files: dict[str, bytes], now: datetime) -> ApplicationForm:
         issues: list[Issue] = []
         fund = self.fund
         missing = [item for item in fund.required_documents if item.document_id not in files]
-        issues += [Issue(code="DOCUMENT_MISSING", message=f"Pièce manquante : {item.label}.") for item in missing]
+        issues += [Issue(code="DOCUMENT_MISSING", message=f"Pièce manquante : {item.label}.", blocking=item.document_id not in INTAKE_HANDLED_DOCUMENTS)
+                   for item in missing]
         for item in fund.required_documents:
             content = files.get(item.document_id)
             if content is not None and not content.startswith(b"%PDF-"):
@@ -191,7 +216,7 @@ class Box1Service:
                 except Exception:
                     data = None
                 issues += validate_certificate(prefix, data, expected, applicant, fund, self.registry, now.date())
-        status = ReviewStatus.MANUAL_REVIEW if issues else ReviewStatus.PASSED
+        status = ReviewStatus.REJECTED if any(item.blocking for item in issues) else ReviewStatus.PASSED
         return ApplicationForm(application_id=case.application_id, fund_id=fund.fund_id, status=status, values=values,
                                received_documents=sorted(files), issues=issues, completed_at=now)
 
@@ -230,26 +255,11 @@ class Box1Service:
             issues.append(Issue(code="BUDGET_NOT_BALANCED", message="Subvention + apport propre différent du coût total."))
         return issues
 
-    def complete_review(self, application_id: str, reviewer_id: str, justification: str, corrections: dict[str, str] | None = None) -> ApplicationCase:
-        case = self.cases[application_id]
-        if case.status is not CaseStatus.RESPONSE_REVIEW or case.form is None:
-            raise Box1Error("aucune revue de formulaire en attente")
-        if not justification.strip():
-            raise Box1Error("une justification est obligatoire")
-        changes = corrections or {}
-        known = {item.name for item in self.fund.form_fields}
-        if set(changes) - known:
-            raise Box1Error("champ de correction inconnu")
-        values = [item.model_copy(update={"value": changes[item.name], "source": "human_review", "confidence": 1.0}) if item.name in changes else item for item in case.form.values]
-        case.form = case.form.model_copy(update={"values": values, "status": ReviewStatus.PASSED, "reviewed_by": reviewer_id})
-        case.final_form_pdf = build_form(self.fund, application_id, {item.name: item.value or "" for item in values}, "Formulaire de demande")
-        case.status = CaseStatus.READY_FOR_INTAKE
-        self._audit(case, AuditEventType.APPLICATION_REVIEW_COMPLETED, {"reviewer_id": reviewer_id, "corrected_fields": sorted(changes),
-                    "justification_sha256": hashlib.sha256(justification.encode()).hexdigest()})
-        return case
-
     def create_intake_dossier(self, application_id: str) -> tuple[Client, Dossier]:
+        """Dossier `submitted` pour l'Intake. Appelé automatiquement à la validation ; rappelé, il renvoie le même dossier."""
         case = self.cases[application_id]
+        if case.handoff is not None:
+            return case.handoff
         if case.status is not CaseStatus.READY_FOR_INTAKE or case.form is None:
             raise Box1Error("le dossier n'est pas prêt pour l'Intake")
         now = self.clock()

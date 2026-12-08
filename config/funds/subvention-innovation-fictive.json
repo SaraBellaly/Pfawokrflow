@@ -24,6 +24,7 @@
     {"name": "tax_id", "label": "Identifiant fiscal"},
     {"name": "social_security_number", "label": "Numéro d'affiliation CNSS"},
     {"name": "legal_representative", "label": "Représentant légal"},
+    {"name": "beneficial_owners", "label": "Bénéficiaires effectifs > 25 % : Nom Prénom, AAAA-MM-JJ, 60 % (séparés par ;)", "required": false},
     {"name": "activity_start_date", "label": "Début d'activité (AAAA-MM-JJ)", "field_type": "date"},
     {"name": "employees_count", "label": "Nombre de salariés", "field_type": "integer"},
     {"name": "project_title", "label": "Titre du projet"},

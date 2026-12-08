@@ -39,6 +39,7 @@ FORM = {
     "activity_start_date": "2023-02-01", "employees_count": "8", "project_title": "Module d'optimisation des tournées par IA",
     "project_description": "Prévision de la demande et calcul automatique des tournées (projet fictif)",
     "project_total_cost": "75000.00", "requested_amount": "42000.00", "own_contribution": "33000.00",
+    "beneficial_owners": "Salma Fictif-Foc, 1994-06-21, 70 %; Yanis Fictif-Foc, 1991-09-02, 30 %",
 }
 QUOTE_EXCL_TAX = Decimal("40000.00")  # TTC : 48 000,00
 BUDGET = [("Developpement du module (devis TTC)", "48000.00"), ("Recrutement data scientist (6 mois)", "15000.00"),
@@ -46,6 +47,7 @@ BUDGET = [("Developpement du module (devis TTC)", "48000.00"), ("Recrutement dat
 BALANCE = {"fiscal_year": 2025, "revenue": "420000.00", "net_income": "29400.00", "total_equity": "140000.00", "total_debt": "98000.00"}
 EXPECTED = {
     "box1_status": "ready_for_intake", "routing": "simple", "triggered_rules": ["R9"], "intake_status": "ready_for_analysis",
+    "compliance": {"status": "compliance_cleared", "alerts": [], "conditions": ["EXPENSE_PROOF_REQUIRED"]},
     "analysis": {"grid_version": "grille-subvention-v1", "score": 86, "max_score": 100, "recommendation": "favorable",
                  "criteria": {"net_margin": 15, "debt_to_equity": 15, "project_weight": 15, "own_contribution": 15,
                               "company_age": 10, "employees": 6, "quote_within_cost": 10}},

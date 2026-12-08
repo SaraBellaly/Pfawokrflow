@@ -20,19 +20,22 @@ class IdentityDocumentKind(str, Enum):
 class ReviewStatus(str, Enum):
     PASSED = "passed"
     MANUAL_REVIEW = "manual_review"
+    REJECTED = "rejected"
 
 
 class CaseStatus(str, Enum):
     IDENTITY_REVIEW = "identity_review"
     IDENTITY_VERIFIED = "identity_verified"
     DOCUMENTS_SENT = "documents_sent"
-    RESPONSE_REVIEW = "response_review"
+    RESPONSE_REJECTED = "response_rejected"
     READY_FOR_INTAKE = "ready_for_intake"
 
 
 class Issue(StrictModel):
     code: str = Field(pattern=r"^[A-Z][A-Z0-9_]*$")
     message: str
+    # Un signalement bloquant invalide les documents ; les autres sont tracés sans arrêter le dossier.
+    blocking: bool = True
 
 
 class Applicant(StrictModel):

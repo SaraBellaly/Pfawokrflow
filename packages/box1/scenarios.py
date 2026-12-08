@@ -102,12 +102,13 @@ def issue_codes(items) -> set[str]:
     return {item.code for item in items}
 
 
-def run_response_scenario(scenario: ResponseScenario, ocr: OcrEngine, face: HogFaceEngine, index: int = 300):
+def run_response_scenario(scenario: ResponseScenario, ocr: OcrEngine, face: HogFaceEngine, index: int = 300, on_handoff=None):
     person = syn.make_person(index)
     registry = valid_registry(person)
     for kind, status in scenario.registry.items():
         registry[syn.certificate_code(person, kind)] = status
     service = make_service(ocr, face, registry)
+    service.on_handoff = on_handoff
     application_id = f"APP-{scenario.name}"[:64].replace("_", "-")
     case = service.start_application(application_id, person.applicant, syn.capture_document(syn.render_identity_document(person), scenario.name), syn.selfie(person.key), syn.blink_sequence(person.key))
     if case.status.value == "identity_review":  # Ces scénarios testent la réponse, pas la lecture de la pièce.

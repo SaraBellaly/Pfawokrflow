@@ -1,0 +1,42 @@
+{
+  "_fictitious": true,
+  "_notice": "Liste de sanctions entièrement fictive, créée pour les tests : organisations, personnes, dates et numéros sont inventés (marqués FICTIF/FICT) ; toute ressemblance serait fortuite. Elle ne remplace pas une liste officielle (ONU, UE, OFAC, autorités nationales).",
+  "list_id": "SANCTIONS-FICT",
+  "version": "2026-12-01",
+  "entries": [
+    {
+      "entry_id": "SANC-FICT-001",
+      "entity_type": "organization",
+      "names": ["Trans Globex Holding (FICTIF)", "TransGlobex (FICTIF)"],
+      "identifiers": {"registration_number": "FICT-RC-SANC-001"},
+      "program": "Gel des avoirs (FICTIF)"
+    },
+    {
+      "entry_id": "SANC-FICT-002",
+      "entity_type": "organization",
+      "names": ["Comptoir Zéphyr Import (FICTIF) SA"],
+      "identifiers": {"tax_id": "FICT-IF-SANC-002"},
+      "program": "Financement d'activités interdites (FICTIF)"
+    },
+    {
+      "entry_id": "SANC-FICT-003",
+      "entity_type": "person",
+      "names": ["Karim OMBRE-FICTIF", "Kareem Ombre Fictif"],
+      "birth_date": "1971-03-09",
+      "program": "Gel des avoirs (FICTIF)"
+    },
+    {
+      "entry_id": "SANC-FICT-004",
+      "entity_type": "person",
+      "names": ["Lina BRUME-FICTIF"],
+      "birth_date": "1980-07-15",
+      "program": "Interdiction de financement (FICTIF)"
+    },
+    {
+      "entry_id": "SANC-FICT-900",
+      "entity_type": "organization",
+      "names": ["Société Leurre Sanctions (FICTIF) SA"],
+      "program": "Entrée leurre : ne correspond à aucun dossier de test"
+    }
+  ]
+}

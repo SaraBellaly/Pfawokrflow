@@ -15,7 +15,7 @@ from box1.scenarios import IDENTITY_SCENARIOS, RESPONSE_SCENARIOS, identity_inpu
 
 
 #: À incrémenter quand le contenu des exemples change : la démo les régénère alors au démarrage.
-SAMPLES_VERSION = 3
+SAMPLES_VERSION = 5
 
 DESCRIPTIONS = {
     "cin_valide": "CIN valide, tout est conforme", "passeport_valide": "Passeport valide", "titre_sejour_valide": "Titre de séjour valide",
@@ -31,6 +31,7 @@ DESCRIPTIONS = {
     "intake_forme_juridique": "Box 2 : forme juridique différente sur le devis", "intake_devis_trop_eleve": "Box 2 : devis > 30 % du chiffre d'affaires",
     "startup_foc": "Startup de référence FOC : dossier complet jusqu'à l'analyse",
     "intake_bilan_illisible": "Box 2 : bilan et devis illisibles", "intake_liste_sensible": "Box 2 : client sur la liste sensible", "intake_devis_manquant": "Box 2 : devis manquant",
+    "conformite_sanction": "Conformité : organisation sur la liste de sanctions (gel)", "conformite_nom_proche": "Conformité : nom proche d'une organisation sanctionnée (gel)",
 }
 
 
@@ -38,7 +39,9 @@ def _write_guide(output: Path, cases: list[dict], today: date) -> None:
     lines = ["# Documents synthétiques de la Box 1", "", f"Générés le {today.isoformat()}. Toutes les données sont fictives.", "",
              "| Dossier | Cas testé | Box 1 | Box 2 (règles → statut) |", "|---|---|---|---|"]
     for case in cases:
-        result = "Revue humaine : " + ", ".join(f"`{code}`" for code in case["expected_issues"]) if case["expected_issues"] else "Passe sans signalement"
+        codes = ", ".join(f"`{code}`" for code in case["expected_issues"])
+        result = ("Passe sans signalement" if not case["expected_issues"] else "Revue d'identité : " + codes if case["category"] == "identite"
+                  else "Documents invalidés : " + codes if case["category"] == "reponse_client" else "Transmis, pièce laissée à la Box 2 : " + codes)
         intake = case["expected_intake"]
         lines.append(f"| `{case['name']}` | {DESCRIPTIONS[case['name']]} | {result} | {', '.join(intake['rules'])} → `{intake['status']}` |")
     lines += ["", "## Quel fichier déposer ?", "", "| Champ de l'application | Fichier |", "|---|---|",
@@ -109,6 +112,7 @@ def generate_samples(output: Path, today: date | None = None, only: set[str] | N
             expected = frozenset({"DOCUMENT_MISSING"}) if scenario.omit else frozenset()
             entry = _write_case(output, scenario.name, "intake", expected, applicant, document, syn.selfie(person.key),
                                 syn.blink_sequence(person.key), person, today, options, (list(scenario.expected_rules), scenario.expected_status))
+            entry["expected_compliance"] = scenario.expected_compliance
             if scenario.omit:  # pièce envoyée par le client après la relance de l'agent
                 simple = next(item for item in INTAKE_SCENARIOS if item.name == "intake_simple")
                 followup = financial_documents(organization, simple, f"{person.key}-relance")
@@ -131,7 +135,7 @@ def generate_samples(output: Path, today: date | None = None, only: set[str] | N
                       "frames": [f"3_vivacite/image_{index}.jpg" for index in range(1, 7)],
                       "response": {name: f"4_reponse_client/{name}.pdf" for name in ("application_form", "tax_certificate", "social_certificate",
                                                                                      "project_budget", "balance_sheet", "quote")},
-                      "expected_intake": {"rules": ["R9"], "status": "ready_for_analysis"}})
+                      "expected_intake": {"rules": ["R9"], "status": "ready_for_analysis"}, "expected_compliance": "compliance_cleared"})
     manifest = {"version": SAMPLES_VERSION, "generated_on": today.isoformat(), "notice": "Données entièrement fictives.", "cases": cases}
     (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (output / "registre_attestations.json").write_text(json.dumps(registry, indent=2, sort_keys=True) + "\n", encoding="utf-8")

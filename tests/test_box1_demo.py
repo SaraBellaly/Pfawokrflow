@@ -27,8 +27,8 @@ class FakeLlm:
 @pytest.fixture(scope="module")
 def demo(tmp_path_factory):
     folder = tmp_path_factory.mktemp("samples")
-    generate_samples(folder, TODAY, {"cin_valide", "piece_expiree", "fiscal_non_regulier", "intake_devis_manquant", "intake_devis_autre_societe", "startup_foc"})
-    app = create_demo_app(folder, ocr=RapidOcrEngine(), face=HogFaceEngine(), clock=lambda: NOW, today=TODAY, llm=FakeLlm())
+    generate_samples(folder, TODAY, {"cin_valide", "piece_expiree", "fiscal_non_regulier", "intake_devis_manquant", "intake_devis_autre_societe", "startup_foc", "conformite_sanction"})
+    app = create_demo_app(folder, ocr=RapidOcrEngine(), face=HogFaceEngine(), clock=lambda: NOW, today=TODAY, llm=FakeLlm(), embedder=None)
     return TestClient(app, base_url="http://localhost"), folder, {item["name"]: item for item in json.loads((folder / "manifest.json").read_text())["cases"]}
 
 
@@ -60,10 +60,9 @@ def test_uploaded_cin_goes_through_all_steps(demo) -> None:
     done = client.get(f"/api/applications/{view['application_id']}").json()
     assert done["status"] == "ready_for_intake" and done["form"]["issues"] == []
     assert client.get(f"/api/applications/{view['application_id']}/final-form.pdf").content.startswith(b"%PDF-")
-    handoff = client.post(f"/api/applications/{view['application_id']}/handoff").json()
-    assert handoff["dossier"]["status"] == "submitted"
-    assert handoff["intake"]["status"] == "ready_for_analysis" and handoff["intake"]["triggered_rules"] == ["R9"]
-    assert client.post(f"/api/applications/{view['application_id']}/handoff").status_code == 409
+    assert done["handoff"]["dossier"]["status"] == "submitted"  # transmis sans clic ni validateur
+    assert done["intake"]["status"] == "ready_for_analysis" and done["intake"]["triggered_rules"] == ["R9"]
+    assert client.post(f"/api/applications/{view['application_id']}/handoff").status_code in (404, 405)
 
 
 def test_expired_cin_stops_until_human_review(demo) -> None:
@@ -76,16 +75,17 @@ def test_expired_cin_stops_until_human_review(demo) -> None:
     assert reviewed.json()["status"] == "identity_verified" and client.post(f"{url}/send").status_code == 200
 
 
-def test_bad_certificate_requires_response_review(demo) -> None:
+def test_bad_certificate_is_rejected_automatically(demo) -> None:
     client, folder, cases = demo
     case = cases["fiscal_non_regulier"]
     view = start(client, folder, case)
     url = f"/api/applications/{view['application_id']}"
     answer(client, folder, case, client.post(f"{url}/send").json()["token"])
     result = client.get(url).json()
-    assert result["status"] == "response_review" and [item["code"] for item in result["form"]["issues"]] == ["TAX_NOT_REGULAR"]
-    assert client.post(f"{url}/handoff").status_code == 409
-    assert client.post(f"{url}/response-review", json={"reviewer_id": "validateur", "justification": "Cas de test"}).json()["status"] == "ready_for_intake"
+    assert result["status"] == "response_rejected" and [item["code"] for item in result["form"]["issues"]] == ["TAX_NOT_REGULAR"]
+    assert result["handoff"] is None and result["intake"] is None
+    assert result["outbox"][-1]["subject"].endswith("documents non conformes")
+    assert client.post(f"{url}/response-review", json={"reviewer_id": "validateur", "justification": "Cas de test"}).status_code in (404, 405)
 
 
 def test_invalid_inputs_and_unlisted_files_are_refused(demo) -> None:
@@ -126,9 +126,9 @@ def test_box2_missing_quote_reminders_then_document(demo) -> None:
     view = start(client, folder, case)
     url = f"/api/applications/{view['application_id']}"
     answer(client, folder, case, client.post(f"{url}/send").json()["token"])
-    assert client.get(url).json()["status"] == "response_review"
-    client.post(f"{url}/response-review", json={"reviewer_id": "validateur", "justification": "Devis attendu en Box 2"})
-    intake = client.post(f"{url}/handoff").json()["intake"]
+    result = client.get(url).json()
+    assert result["status"] == "ready_for_intake"  # devis absent : non bloquant, la Box 2 relance (R4)
+    intake = result["intake"]
     assert intake["status"] == "awaiting_documents" and intake["missing_pieces"] == ["quote"] and intake["reminder_count"] == 1
     assert [rule["state"] for rule in intake["rules"] if rule["rule"] == "R3"] == ["skipped"]
     dossier = intake["dossier_id"]
@@ -146,7 +146,7 @@ def test_box2_sensitive_case_needs_validator(demo) -> None:
     view = start(client, folder, case)
     url = f"/api/applications/{view['application_id']}"
     answer(client, folder, case, client.post(f"{url}/send").json()["token"])
-    intake = client.post(f"{url}/handoff").json()["intake"]
+    intake = client.get(url).json()["intake"]
     assert intake["status"] == "pending_human_review" and intake["triggered_rules"] == ["R7"]
     dossier = intake["dossier_id"]
     assert client.post(f"/api/intake/{dossier}/decision", json={"reviewer_id": "v", "approve": True, "justification": " "}).status_code == 409
@@ -162,15 +162,44 @@ def test_foc_through_analysis_and_committee(demo) -> None:
     assert view["status"] == "identity_verified"
     url = f"/api/applications/{view['application_id']}"
     answer(client, folder, case, client.post(f"{url}/send").json()["token"])
-    assert client.get(url).json()["status"] == "ready_for_intake"
-    intake = client.post(f"{url}/handoff").json()["intake"]
+    result = client.get(url).json()
+    assert result["status"] == "ready_for_intake"
+    intake = result["intake"]
     assert intake["status"] == "ready_for_analysis"
     dossier = intake["dossier_id"]
     assert client.post(f"/api/analysis/{dossier}/decision", json={"reviewer_id": "c", "approve": True, "justification": "x"}).status_code == 409
     analysed = client.post(f"/api/analysis/{dossier}").json()
-    assert analysed["status"] == "analyzed" and analysed["analysis"]["score"] == 86
+    # Analyse puis, aussitôt, contrôle de conformité : aucune alerte, une condition (art. 6, montant > 30 000 €).
+    assert analysed["status"] == "compliance_cleared" and analysed["analysis"]["score"] == 86
+    assert [(f["kind"], f["code"]) for f in analysed["compliance"]["findings"]] == [("condition", "EXPENSE_PROOF_REQUIRED")]
+    assert analysed["compliance"]["rag_method"] == "lexical:tfidf" and analysed["compliance"]["findings"][0]["rag_hit"]
     assert analysed["analysis"]["recommendation"] == "favorable" and analysed["analysis"]["note"]["source"] == "llm"
     assert client.post(f"/api/analysis/{dossier}").status_code == 409
     final = client.post(f"/api/analysis/{dossier}/decision", json={"reviewer_id": "comite", "approve": True, "justification": "Dossier solide"}).json()
     assert final["status"] == "approved" and final["decisions"][-1]["type"] == "human_approve"
     assert client.get("/api/config").json()["llm"] == {"available": True, "model": "fake-llm"}
+
+
+def test_sanctioned_organization_is_frozen_after_the_analysis(demo) -> None:
+    client, folder, cases = demo
+    case = cases["conformite_sanction"]
+    assert case["expected_compliance"] == "compliance_hold"
+    view = start(client, folder, case)
+    url = f"/api/applications/{view['application_id']}"
+    answer(client, folder, case, client.post(f"{url}/send").json()["token"])
+    intake = client.get(url).json()["intake"]
+    assert intake["status"] == "ready_for_analysis" and intake["triggered_rules"] == ["R9"]
+    dossier = intake["dossier_id"]
+    frozen = client.post(f"/api/analysis/{dossier}").json()
+    assert frozen["status"] == "compliance_hold" and frozen["compliance"]["frozen"]
+    alerts = [f for f in frozen["compliance"]["findings"] if f["kind"] == "alert"]
+    assert [(f["code"], f["article"], f["sanction"]["entry_id"]) for f in alerts] == [("SANCTIONS_EXACT", "Art. 2", "SANC-FICT-001")]
+    assert len(frozen["compliance"]["subjects"]) == 4  # organisation, dirigeant, demandeur, 1 bénéficiaire effectif
+    assert all(item["delivery"] == "simulated" for item in frozen["outbox"]) and not any("sanction" in item["body"].lower() for item in frozen["outbox"])
+    decision = {"reviewer_id": "comite", "approve": True, "justification": "x"}
+    assert client.post(f"/api/analysis/{dossier}/decision", json=decision).status_code == 409  # gelé : pas de comité
+    lifted = client.post(f"/api/compliance/{dossier}/review", json={"reviewer_id": "conf-1", "approve": True, "justification": "Faux positif vérifié"}).json()
+    assert lifted["status"] == "compliance_cleared"
+    assert client.post(f"/api/analysis/{dossier}/decision", json=decision | {"reviewer_id": "conf-1"}).status_code == 409  # art. 8
+    final = client.post(f"/api/analysis/{dossier}/decision", json=decision | {"justification": "Accordé"}).json()
+    assert final["status"] == "approved"

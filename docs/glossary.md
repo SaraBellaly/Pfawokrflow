@@ -15,7 +15,9 @@ Les valeurs entre `backticks` sont les valeurs techniques (en anglais). Les libe
 | `under_review` | En analyse | Pièces complètes, règles de routage en cours d'évaluation |
 | `pending_human_review` | En attente de validation humaine | Dossier routé `sensitive`, dans la file du validateur humain |
 | `ready_for_analysis` | Prêt pour l'étape suivante | Dossier validé par l'Intake (`auto_forward` ou `human_approve`) et transmis à l'étape suivante (analyse) |
-| `analyzed` | Analysé | Ratios, score et note de synthèse produits par l'agent Analyse ; en attente de la décision du comité |
+| `analyzed` | Analysé | Ratios, score et note de synthèse produits par l'agent Analyse ; en attente du contrôle de conformité |
+| `compliance_hold` | Gelé (conformité) | L'agent Conformité a émis au moins une alerte, même faible : le dossier attend un réviseur conformité (voir `compliance.md`) |
+| `compliance_cleared` | Conformité vérifiée | Aucune alerte, ou gel levé par un réviseur : le dossier attend la décision du comité |
 | `approved` | Approuvé | Décision finale positive du comité (`human_approve`) après l'analyse |
 | `rejected` | Rejeté | Décision finale négative (`human_reject` uniquement) |
 
@@ -85,11 +87,16 @@ La relance automatique pour pièce manquante produit une `Decision` `request_doc
 | `application_review_completed` | Box 1 : un humain valide un formulaire signalé |
 | `intake_handoff_created` | Box 1 : le dossier est prêt pour l'agent Intake (Box 2) |
 | `analysis_completed` | Agent Analyse : score, recommandation et note de synthèse produits |
+| `compliance_screening_completed` | Agent Conformité : KYC, bénéficiaires effectifs, sanctions et politique contrôlés (constats, versions des listes) |
+| `compliance_review_completed` | Un réviseur conformité lève le gel ou rejette le dossier |
 
 ## Autres termes
 
 - **Champ obligatoire** : champ que l'extraction doit produire pour un type de pièce (`MANDATORY_FIELDS`, voir `data-contracts.md` §4). Les champs soumis au seuil de confiance (ceux-ci seulement, ou tous) restent à trancher (Q18).
 - **Liste sensible** : liste **fictive** de clients à escalader systématiquement (`fixtures/dossiers/_sensitive_list.json`). Au MVP, elle remplace un vrai contrôle KYC/AML.
+- **Liste de sanctions** : liste **fictive** d'organisations et de personnes interdites de financement (`fixtures/compliance/sanctions_list.json`), criblée par l'agent Conformité. À ne pas confondre avec la liste sensible (R1).
+- **Bénéficiaire effectif** : personne physique qui détient plus de 25 % du capital ou des droits de vote de l'organisation (champ `beneficial_owners` du formulaire).
+- **Alerte / condition (conformité)** : une alerte gèle le dossier (`compliance_hold`) ; une condition ne gèle pas, elle est transmise au comité (ex. versement sur justificatifs).
 - **Relance** : message au client demandant une pièce manquante. Au MVP, la relance est simulée (aucun email réel). Le compteur `reminder_count` est incrémenté.
 - **Comparaison de noms** (Q16, option C) : normalisation (majuscules, sans accents, ponctuation remplacée par des espaces, espaces réduits), puis la forme juridique est ramenée à une forme canonique (`S.A.R.L.` → `SARL`) et comparée séparément du nom. Pas de similarité approximative. Voir `packages/core/names.py`.
 - **Chaîne d'audit** : suite d'`AuditEvent` chaînés par SHA-256 (voir `audit-chain.md`). Sa portée (par dossier ou globale) est à trancher (Q14).

@@ -134,7 +134,7 @@ def validate_real_certificate(prefix: str, content: bytes, expected_id: str, app
     """Contrôle générique d'une vraie attestation, quel que soit son modèle.
 
     Sans accès au service de l'organisme émetteur, l'authenticité ne peut pas être
-    confirmée : l'attestation part toujours en revue humaine.
+    confirmée : un signalement non bloquant le trace, et la décision repose sur le contenu lu.
     """
     def issue(code: str, message: str) -> Issue:
         return Issue(code=f"{prefix}_{code}", message=message)
@@ -163,5 +163,6 @@ def validate_real_certificate(prefix: str, content: bytes, expected_id: str, app
         issues.append(issue("EXPIRED", "L'attestation est trop ancienne."))
     if confidence < .8:
         issues.append(issue("LOW_CONFIDENCE", "Lecture de l'attestation sous le seuil de confiance."))
-    issues.append(issue("VERIFICATION_NOT_AVAILABLE", "Authenticité non vérifiable automatiquement : contrôle humain requis."))
+    issues.append(Issue(code=f"{prefix}_VERIFICATION_NOT_AVAILABLE", blocking=False,
+                        message="Authenticité non vérifiable auprès de l'organisme émetteur : seul le contenu a été contrôlé."))
     return issues

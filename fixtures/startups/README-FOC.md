@@ -10,8 +10,9 @@
 | Identifiants | RC `FICT-RC-FOC-2023`, IF `FICT-IF-FOC-001`, CNSS `FICT-CNSS-FOC-001` |
 | Bilan 2025 | CA 420 000 €, résultat 29 400 €, capitaux propres 140 000 €, dettes 98 000 € |
 | Projet | Module d'optimisation des tournées par IA : 75 000 € (subvention 42 000 €, apport 33 000 €) |
+| Bénéficiaires effectifs | Salma Fictif-Foc (70 %), Yanis Fictif-Foc (30 %) |
 | Devis | Nova Data Services (FICTIF) SAS : 40 000 € HT, 48 000 € TTC |
-| Résultat attendu | Box 1 conforme → Box 2 R9 → analyse 86/100, favorable |
+| Résultat attendu | Box 1 conforme → Box 2 R9 → analyse 86/100, favorable → conformité sans alerte, une condition (art. 6 : versement sur justificatifs, 42 000 € > 30 000 €) → comité |
 
 Fichiers à déposer dans la démo (dossier `FOC/`) : `demandeur.json`, `1_piece_identite.jpg`, `2_selfie.jpg`, `3_vivacite/`, `4_reponse_client/` (6 PDF). La fiche complète et les résultats attendus sont dans `FOC.json`.
 

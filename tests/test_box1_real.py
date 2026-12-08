@@ -123,7 +123,7 @@ def test_real_mode_refused_without_models(ocr) -> None:
 
 
 @needs_models
-def test_real_mode_end_to_end_with_human_checks(ocr, real) -> None:
+def test_real_mode_end_to_end_with_automatic_document_check(ocr, real) -> None:
     from box1.face import HogFaceEngine
     from box1.scenarios import NOW
     from box1.certificates import InMemoryCertificateRegistry
@@ -143,10 +143,12 @@ def test_real_mode_end_to_end_with_human_checks(ocr, real) -> None:
     files = syn.build_client_response(person, case.package["formulaire_reponse.pdf"], TODAY)
     case = service.receive_response("APP-REAL", files)
     codes = {issue.code for issue in case.form.issues}
-    assert case.status is CaseStatus.RESPONSE_REVIEW and {"TAX_VERIFICATION_NOT_AVAILABLE", "SOCIAL_VERIFICATION_NOT_AVAILABLE"} <= codes
+    assert {"TAX_VERIFICATION_NOT_AVAILABLE", "SOCIAL_VERIFICATION_NOT_AVAILABLE"} <= codes
     assert not codes & {"TAX_ORGANIZATION_NOT_FOUND", "TAX_IDENTIFIER_NOT_FOUND", "TAX_NOT_REGULAR", "TAX_EXPIRED"}
-    service.complete_review("APP-REAL", "validateur", "Attestations vérifiées manuellement")
-    client, dossier = service.create_intake_dossier("APP-REAL")
+    # Décision automatique sur le contenu : l'authenticité non vérifiable est tracée mais ne bloque pas.
+    assert not [issue.code for issue in case.form.issues if issue.blocking]
+    assert case.status is CaseStatus.READY_FOR_INTAKE and case.handoff is not None
+    client, dossier = case.handoff
     assert dossier.status.value == "submitted" and verify_audit_chain(case.audit)
     for secret in (person.surname, person.applicant.email, person.document_number):
         assert secret not in " ".join(event.model_dump_json() for event in case.audit)

@@ -11,6 +11,7 @@ from typing import Callable
 from analysis.llm import LlmClient, SynthesisNote, write_note
 from analysis.scoring import AnalysisInput, ScoreCard, score
 from box2.intake import IntakeCase
+from compliance.agent import committee_excluded
 from core.models import AuditEventType, AuthorType, Decision, DecisionType, Dossier, DossierStatus, PieceType
 from db.audit import append_event
 
@@ -85,10 +86,12 @@ class AnalysisAgent:
         return report
 
     def committee_decision(self, case: IntakeCase, reviewer_id: str, approve: bool, justification: str) -> IntakeCase:
-        if case.dossier.status is not DossierStatus.ANALYZED:
-            raise AnalysisError("aucune décision du comité n'est attendue")
+        if case.dossier.status is not DossierStatus.COMPLIANCE_CLEARED:  # le comité attend le feu vert de l'agent Conformité
+            raise AnalysisError("aucune décision du comité n'est attendue (criblage conformité non terminé ou dossier gelé)")
         if not reviewer_id.strip() or not justification.strip():
             raise AnalysisError("membre du comité et justification obligatoires")
+        if reviewer_id in committee_excluded(case):  # politique de conformité, article 8
+            raise AnalysisError("le réviseur qui a levé le gel conformité ne peut pas siéger au comité de ce dossier")
         decision = Decision(decision_id=f"DEC-{uuid.uuid4().hex[:12].upper()}", decision_type=DecisionType.HUMAN_APPROVE if approve else DecisionType.HUMAN_REJECT,
                             author_type=AuthorType.HUMAN, author_id=reviewer_id, justification=justification, decided_at=self.clock())
         case.decisions.append(decision)

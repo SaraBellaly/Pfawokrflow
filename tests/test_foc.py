@@ -20,6 +20,10 @@ from box1.ocr import RapidOcrEngine
 from box1.portal import PortalTokens
 from box1.service import Box1Service, verify_audit_chain
 from box2.intake import IntakeAgent
+from compliance.agent import ComplianceAgent, kyc_from_box1
+from compliance.policy import load_prior_beneficiaries
+from compliance.rag import PolicyIndex, load_policy
+from compliance.screening import load_sanctions_list
 from core.models import DossierStatus
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,7 +76,12 @@ def run_until_analysis(llm=None):
     assert intake.outcome.triggered_rules == PROFILE["expected"]["triggered_rules"]
     assert intake.dossier.status.value == PROFILE["expected"]["intake_status"]
     agent = AnalysisAgent(llm, clock=lambda: NOW)
+    run_until_analysis.box1 = case
     return agent, intake, {item.name: item.value for item in case.form.values}
+
+
+def compliance_agent() -> ComplianceAgent:
+    return ComplianceAgent(load_sanctions_list(), PolicyIndex(load_policy()), load_prior_beneficiaries(), clock=lambda: NOW)
 
 
 def test_foc_full_path_with_template_note() -> None:
@@ -85,6 +94,15 @@ def test_foc_full_path_with_template_note() -> None:
     assert intake.dossier.status is DossierStatus.ANALYZED
     with pytest.raises(AnalysisError):
         agent.analyse(intake, form)
+    with pytest.raises(AnalysisError):  # pas de comité avant le contrôle de conformité
+        agent.committee_decision(intake, "comite-1", True, "Dossier solide")
+    box1 = run_until_analysis.box1
+    compliance = compliance_agent().check(intake, form, kyc_from_box1(box1), box1.applicant)
+    expected = PROFILE["expected"]["compliance"]
+    assert intake.dossier.status.value == expected["status"]
+    assert [item.code for item in compliance.alerts] == expected["alerts"]
+    assert [item.code for item in compliance.conditions] == expected["conditions"]
+    assert len(compliance.subjects) == 5  # organisation, dirigeant, demandeur, 2 bénéficiaires effectifs
     with pytest.raises(AnalysisError):
         agent.committee_decision(intake, "comite", True, " ")
     agent.committee_decision(intake, "comite-1", True, "Dossier solide")

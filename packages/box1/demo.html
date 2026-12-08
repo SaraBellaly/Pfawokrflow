@@ -34,7 +34,7 @@ button,input,select{font:inherit;color:inherit}
 .ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600}
 .ghost:hover{background:rgba(255,255,255,.2)}
 .stepper{margin:-56px auto 0;max-width:1180px;padding:0 16px;position:sticky;top:8px;z-index:20}
-.stepper ol{list-style:none;margin:0;padding:10px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.stepper ol{list-style:none;margin:0;padding:10px;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 .stepper li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;min-width:0;transition:background .3s}
 .stepper .dot{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);transition:all .35s}
 .stepper .lbl{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -197,7 +197,7 @@ dialog[open]{animation:pop .25s ease}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:980px){.layout{grid-template-columns:1fr}aside{position:static}}
-@media (max-width:760px){.stepper ol{grid-template-columns:repeat(6,minmax(0,1fr));padding:6px;gap:2px}.stepper li{flex-direction:column;gap:4px;padding:6px 2px;text-align:center}.stepper .lbl{font-size:11px;max-width:100%}.stepper .st{display:none}.drop.wide{grid-column:auto}.review{grid-template-columns:1fr}.card{padding:16px}.hero{padding-bottom:76px}}
+@media (max-width:760px){.stepper ol{grid-template-columns:repeat(7,minmax(0,1fr));padding:6px;gap:2px}.stepper li{flex-direction:column;gap:4px;padding:6px 2px;text-align:center}.stepper .lbl{font-size:11px;max-width:100%}.stepper .st{display:none}.drop.wide{grid-column:auto}.review{grid-template-columns:1fr}.card{padding:16px}.hero{padding-bottom:76px}}
 </style>
 </head>
 <body>
@@ -223,6 +223,7 @@ dialog[open]{animation:pop .25s ease}
     <li data-step="4"><span class="dot">4</span><span class="lbl">Réponse<span class="st">En attente</span></span></li>
     <li data-step="5"><span class="dot">5</span><span class="lbl">Box 2 · Intake<span class="st">En attente</span></span></li>
     <li data-step="6"><span class="dot">6</span><span class="lbl">Analyse<span class="st">En attente</span></span></li>
+    <li data-step="7"><span class="dot">7</span><span class="lbl">Conformité · comité<span class="st">En attente</span></span></li>
   </ol>
 </nav>
 
@@ -268,7 +269,7 @@ dialog[open]{animation:pop .25s ease}
 
   <section class="card locked" id="s4">
     <div class="card-head"><h2><span class="num">4</span>Réponse du client et formulaire de demande</h2><span id="b4"></span></div>
-    <p class="desc">Dépose les PDF renvoyés par le client. Chaque fichier peut être prévisualisé avant l'envoi.</p>
+    <p class="desc">Dépose les PDF renvoyés par le client. L'agent lit leur contenu et les valide ou les invalide seul : s'ils sont validés, le dossier part directement à la Box 2, sans validation humaine.</p>
     <div class="drops" id="uploads"></div>
     <div class="actions"><button class="btn" id="responseBtn" type="button" disabled>Déposer la réponse et remplir le formulaire</button></div>
     <div class="results" id="r4"></div>
@@ -279,9 +280,14 @@ dialog[open]{animation:pop .25s ease}
     <div class="results" id="r5"></div>
   </section>
   <section class="card locked" id="s6">
-    <div class="card-head"><h2><span class="num">6</span>Agent Analyse et décision du comité</h2><span id="b6"></span></div>
-    <p class="desc">Les ratios et le score sont calculés en code ; le LLM local (Ollama) rédige seulement la note de synthèse, à partir de ces chiffres. Le comité décide.</p>
+    <div class="card-head"><h2><span class="num">6</span>Agent Analyse</h2><span id="b6"></span></div>
+    <p class="desc">Les ratios et le score sont calculés en code ; le LLM local (Ollama) rédige seulement la note de synthèse, à partir de ces chiffres. Le comité décide après le contrôle de conformité.</p>
     <div class="results" id="r6"></div>
+  </section>
+  <section class="card locked" id="s7">
+    <div class="card-head"><h2><span class="num">7</span>Agent Conformité et décision du comité</h2><span id="b7"></span></div>
+    <p class="desc">Juste après l'analyse, l'agent crible l'organisation, son représentant légal et le demandeur contre la liste de sanctions (fictive). Toute alerte, même faible, gèle le dossier : seul un humain peut lever le gel ou rejeter. Sans alerte, le dossier passe au comité.</p>
+    <div class="results" id="r7"></div>
   </section>
 </main>
 
@@ -307,7 +313,7 @@ const state = { intake: null, mode: "synthetic", config: null, manifest: null, c
 const UPLOAD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>';
 const CHECK_LABELS = { mrz_found: "MRZ lue", mrz_document_number: "N° document", mrz_birth_date: "Date de naissance", mrz_expiry_date: "Date d'expiration", mrz_composite: "Contrôle global MRZ", not_expired: "Pièce valide", visual_matches_mrz: "Visuel = MRZ", name_matches_applicant: "Nom = demandeur", birth_date_matches_applicant: "Naissance = demandeur", front_number_matches_mrz: "Recto = MRZ (numéro)", front_name_matches_mrz: "Recto = MRZ (nom)" };
 const KIND_LABELS = { national_id: "Carte d'identité", passport: "Passeport", residence_permit: "Titre de séjour" };
-const STATUS = { identity_review: ["Revue humaine requise", false], identity_verified: ["Identité vérifiée", true], documents_sent: ["Documents envoyés", true], response_review: ["Revue humaine requise", false], ready_for_intake: ["Prêt pour la Box 2", true] };
+const STATUS = { identity_review: ["Revue humaine requise", false], identity_verified: ["Identité vérifiée", true], documents_sent: ["Documents envoyés", true], response_rejected: ["Documents invalidés", false], ready_for_intake: ["Documents validés", true] };
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -496,6 +502,14 @@ function gauge(label, value, review, match) {
   return el("div", { class: "gauge" }, el("div", { class: "gauge-top" }, el("span", {}, label), el("b", {}, number == null ? "—" : (number * 100).toFixed(1) + " %")),
     el("div", { class: "track" }, fill, marks), el("div", { class: "gauge-legend" }, el("span", {}, "0"), el("span", {}, review != null && review !== match ? `revue ≥ ${pct(review)}` : ""), el("span", {}, `accepté ≥ ${pct(match)}`)));
 }
+function documentIssuesBlock(list, okText) {
+  const blocking = list.filter(i => i.blocking !== false), notes = list.filter(i => i.blocking === false);
+  const items = l => el("ul", {}, l.map(i => el("li", {}, i.message + " ", el("code", {}, i.code))));
+  return el("div", { style: "display:grid;gap:8px" },
+    blocking.length ? el("div", { class: "alert warn" }, el("b", {}, blocking.length > 1 ? `${blocking.length} motifs d'invalidation` : "1 motif d'invalidation"), items(blocking))
+      : el("div", { class: "alert ok" }, el("b", {}, okText)),
+    notes.length ? el("div", { class: "alert warn" }, el("b", {}, "Points tracés, non bloquants"), items(notes)) : null);
+}
 function issuesBlock(list, okText) {
   if (!list.length) return el("div", { class: "alert ok" }, el("b", {}, okText));
   return el("div", { class: "alert warn" }, el("b", {}, list.length > 1 ? `${list.length} points à vérifier` : "1 point à vérifier"), el("ul", {}, list.map(i => el("li", {}, i.message + " ", el("code", {}, i.code)))));
@@ -521,13 +535,19 @@ function analysisStep() {
   const i = state.intake;
   if (!i || !(i.status === "ready_for_analysis" || i.analysis)) return ["", "En attente"];
   if (!i.analysis) return ["active", "À lancer"];
+  return ["done", "Terminée"];
+}
+function complianceStep() {
+  const i = state.intake, c = i?.compliance;
+  if (!c) return ["", "En attente"];
+  if (i.status === "compliance_hold") return ["warn", "Gelé"];
+  if (i.status === "compliance_cleared") return ["warn", "Comité"];
   if (i.status === "approved") return ["done", "Approuvé"];
-  if (i.status === "rejected") return ["warn", "Rejeté"];
-  return ["warn", "Comité"];
+  return ["warn", "Rejeté"];
 }
 function intakeStep(st) {
   const i = state.intake;
-  if (!i) return st === "ready_for_intake" ? ["active", "Prêt"] : ["", "En attente"];
+  if (!i) return st === "response_rejected" ? ["", "Non transmis"] : ["", "En attente"];
   if (i.status === "ready_for_analysis" || i.analysis) return ["done", "Étape suivante"];
   if (i.status === "rejected") return ["warn", "Rejeté"];
   return ["warn", i.status === "awaiting_documents" ? "Pièces attendues" : "À revoir"];
@@ -538,9 +558,10 @@ function updateStepper(c) {
     1: !c ? ["active", "À déposer"] : c.identity.status === "passed" ? ["done", "Conforme"] : st === "identity_review" ? ["warn", "À revoir"] : ["done", "Validé après revue"],
     2: !c ? ["", "En attente"] : c.face.status === "passed" ? ["done", "Conforme"] : st === "identity_review" ? ["warn", "À revoir"] : ["done", "Validé après revue"],
     3: !c || st === "identity_review" ? ["", "En attente"] : c.outbox.length ? ["done", "Envoyé"] : ["active", "À envoyer"],
-    4: !c?.outbox.length ? ["", "En attente"] : !c.form ? ["active", "À déposer"] : st === "response_review" ? ["warn", "À revoir"] : ["done", "Complet"],
+    4: !c?.outbox.length ? ["", "En attente"] : !c.form ? ["active", "À déposer"] : st === "response_rejected" ? ["warn", "Invalidé"] : ["done", "Validé"],
     5: intakeStep(st),
     6: analysisStep(),
+    7: complianceStep(),
   };
   document.querySelectorAll("#stepper li").forEach(li => { const [cls, text] = steps[li.dataset.step]; li.className = cls; li.querySelector(".st").textContent = text; });
 }
@@ -599,14 +620,17 @@ function render(c) {
     const pdfUrl = `/api/applications/${c.application_id}/final-form.pdf`;
     const frame = el("iframe", { class: "pdf-frame", src: pdfUrl + "#toolbar=0&view=FitH", title: "Formulaire de demande" });
     put($("r4"), 
-      c.mode === "real" ? el("div", { class: "alert warn reveal" }, el("b", {}, "Mode réel"), el("span", {}, "Les vraies attestations ne peuvent pas être vérifiées auprès de la DGI ou de la CNSS : un contrôle humain est toujours demandé.")) : null,
-      el("div", { class: "reveal" }, issuesBlock(c.form.issues, "Réponse complète et conforme aux règles du fonds.")),
+      c.mode === "real" ? el("div", { class: "alert warn reveal" }, el("b", {}, "Mode réel"), el("span", {}, "Les vraies attestations ne peuvent pas être vérifiées auprès de la DGI ou de la CNSS : la décision repose sur leur contenu (raison sociale, identifiant, régularité, date).")) : null,
+      st === "response_rejected"
+        ? el("div", { class: "verdict bad reveal" }, el("h3", {}, "Documents invalidés automatiquement"),
+            el("span", {}, "L'agent a lu les documents et trouvé au moins un motif bloquant : le dossier n'est pas transmis à la Box 2. Les motifs ont été envoyés au client (e-mail simulé)."))
+        : el("div", { class: "verdict ok reveal" }, el("h3", {}, "Documents validés automatiquement"),
+            el("span", {}, "Contenu conforme aux règles du fonds : le dossier a été transmis à la Box 2 sans validation humaine.")),
+      el("div", { class: "reveal" }, documentIssuesBlock(c.form.issues, "Réponse complète et conforme aux règles du fonds.")),
       el("div", { class: "two reveal" },
         el("div", { class: "panel" }, el("h3", {}, "Formulaire de demande rempli"), el("table", {}, c.form.values.map(v => el("tr", {}, el("th", {}, labels[v.name] || v.name), el("td", {}, v.value ?? "—"))))),
         el("div", { class: "panel" }, el("h3", {}, "Aperçu du PDF final", el("a", { class: "mini", href: pdfUrl, target: "_blank", rel: "noopener" }, "Ouvrir")), frame)),
-      st === "response_review" ? reviewForm(`/api/applications/${c.application_id}/response-review`, "Valider la réponse") : null,
-      st === "ready_for_intake" && !state.handoff ? el("div", { class: "actions reveal" }, el("button", { class: "btn success", type: "button", id: "handoffBtn", onclick: handoff }, "Transmettre à la Box 2")) : null,
-      state.handoff ? el("div", { class: "alert ok reveal" }, el("b", {}, "Dossier transmis à la Box 2 : voir l'étape 5 ci-dessous.")) : null);
+      state.handoff ? handoffCard(state.handoff) : null);
   } else { badge("b4", ""); put($("r4"), ); }
   updateStepper(c); renderSide(c);
 }
@@ -619,7 +643,7 @@ const PIECE_LABELS = { identity_document: "Pièce d'identité (vérifiée en Box
 function renderIntake() {
   const i = state.intake;
   $("s5").classList.toggle("locked", !i);
-  if (!i) { put($("r5")); badge("b5", ""); put($("r6")); badge("b6", ""); $("s6").classList.add("locked"); return; }
+  if (!i) { put($("r5")); badge("b5", ""); put($("r6")); badge("b6", ""); $("s6").classList.add("locked"); put($("r7")); badge("b7", ""); $("s7").classList.add("locked"); return; }
   let [tone, title, text] = INTAKE_STATUS[i.analysis ? "ready_for_analysis" : i.status] || ["warn", i.status, ""];
   const last = i.decisions.at(-1);
   if (i.status === "ready_for_analysis" && last?.author_type === "human") text = `Validé par ${last.author} après revue humaine : le dossier passe à l'étape suivante.`;
@@ -637,6 +661,7 @@ function renderIntake() {
   ];
   if (i.status === "awaiting_documents") parts.push(missingBox(i));
   setTimeout(renderAnalysis, 0);
+  setTimeout(renderCompliance, 0);
   if (i.status === "pending_human_review") parts.push(intakeDecisionBox(i));
   if (i.outbox.length) parts.push(el("div", { class: "panel reveal" }, el("h3", {}, "Relances envoyées au client (simulées)"), el("ul", { class: "checklist" }, i.outbox.map(m => el("li", {}, `${m.subject} — ${m.body}`)))));
   parts.push(el("div", { class: "panel reveal" }, el("h3", {}, "Décisions"), el("table", {}, i.decisions.map(d => el("tr", {}, el("th", {}, `${d.type} · ${d.author_type === "human" ? d.author : "agent"}`), el("td", {}, d.justification))))));
@@ -661,7 +686,11 @@ function renderAnalysis() {
     const llm = state.config?.llm;
     const run = el("button", { class: "btn", type: "button" }, "Lancer l'analyse");
     run.onclick = () => busy(run, llm?.available ? `Analyse en cours (${llm.model})…` : "Analyse en cours…", async () => {
-      try { state.intake = await post(`/api/analysis/${i.dossier_id}`); renderIntake(); toast("Analyse terminée.", "ok"); $("s6").scrollIntoView({ behavior: "smooth", block: "start" }); }
+      try {
+        state.intake = await post(`/api/analysis/${i.dossier_id}`); renderIntake();
+        toast(state.intake.status === "compliance_hold" ? "Analyse terminée : alerte conformité, dossier gelé." : "Analyse et criblage conformité terminés.", state.intake.status === "compliance_hold" ? "error" : "ok");
+        $("s6").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
       catch (error) { toast(error.message, "error"); }
     });
     badge("b6", "");
@@ -687,18 +716,68 @@ function renderAnalysis() {
       n.concerns.length ? el("div", {}, el("h3", { style: "margin-top:12px" }, "Points de vigilance"), el("ul", {}, n.concerns.map(x => el("li", {}, x)))) : null,
       el("div", { class: "drop-hint", style: "margin-top:10px" }, source + (n.rejected_numbers.length ? ` (nombres rejetés : ${n.rejected_numbers.join(", ")})` : ""))),
   ];
-  if (i.status === "analyzed") parts.push(committeeBox(i));
-  else if (i.status === "approved" || i.status === "rejected") {
+  badge("b6", `Score ${a.score}/${a.max_score}`, tone === "ok");
+  put($("r6"), ...parts);
+}
+const FINDING_LABELS = { alert: "Alerte", condition: "Condition pour le comité", info: "Information" };
+function findingCard(f) {
+  const tone = f.kind === "alert" ? "triggered" : f.kind === "condition" ? "skipped" : "clear";
+  const head = f.kind === "alert" ? `${f.article} · alerte ${f.level === "strong" ? "forte" : "faible"}` : `${f.article} · ${FINDING_LABELS[f.kind]}`;
+  const sources = f.sources.length ? el("details", {}, el("summary", { class: "drop-hint" }, `Passages de la politique (RAG)${f.rag_hit ? "" : " · article non retrouvé"}`),
+    f.sources.map(s => el("div", { class: "drop-hint", style: "margin-top:6px" }, el("b", {}, `${s.article} · ${s.title}`), ` (${s.score}) — ${s.excerpt}`))) : null;
+  return el("div", { class: "rule " + tone, style: f.kind === "condition" ? "opacity:1;border-color:var(--accent)" : "" },
+    el("b", {}, head), el("small", {}, f.message),
+    f.sanction ? el("small", {}, `Entrée ${f.sanction.entry_id} : ${f.sanction.listed_name} — ${f.sanction.program}`) : null, sources);
+}
+function renderCompliance() {
+  const i = state.intake, c = i?.compliance;
+  $("s7").classList.toggle("locked", !c);
+  if (!c) { put($("r7")); badge("b7", ""); return; }
+  const alerts = c.findings.filter(f => f.kind === "alert"), others = c.findings.filter(f => f.kind !== "alert");
+  const parts = [c.frozen
+    ? el("div", { class: "verdict reveal warn" }, el("h3", {}, "Dossier gelé par l'agent Conformité"),
+        el("span", {}, `${alerts.length} alerte(s). Le dossier ne peut pas aller au comité tant qu'un réviseur conformité n'a pas levé le gel (art. 8). Le client n'est pas prévenu (art. 9).`))
+    : el("div", { class: "verdict reveal ok" }, el("h3", {}, "Aucune alerte conformité"),
+        el("span", {}, others.some(f => f.kind === "condition") ? "Le dossier passe au comité avec les conditions ci-dessous (auto_forward)." : "Le dossier passe au comité (auto_forward)."))];
+  parts.push(el("div", { class: "panel reveal" }, el("h3", {}, "Contrôles effectués"),
+    el("table", {},
+      el("tr", {}, el("th", {}, "Criblés"), el("td", {}, c.subjects.join(", "))),
+      el("tr", {}, el("th", {}, "Liste de sanctions"), el("td", {}, c.sanctions_list, el("div", { class: "drop-hint" }, "SHA-256 : " + c.sanctions_sha256 + "…"))),
+      el("tr", {}, el("th", {}, "Politique interne"), el("td", {}, c.policy, el("div", { class: "drop-hint" }, "SHA-256 : " + c.policy_sha256 + "…"))),
+      el("tr", {}, el("th", {}, "Recherche RAG"), el("td", {}, c.rag_method === "lexical:tfidf" ? "Recherche par mots (TF-IDF) : aucun modèle d'embeddings Ollama" : c.rag_method)))));
+  if (c.findings.length) parts.push(el("div", { class: "rules reveal" }, [...alerts, ...others].map(findingCard)));
+  if (i.status === "compliance_hold") parts.push(complianceReviewBox(i));
+  const holdIndex = i.decisions.findIndex(d => d.author === "compliance-agent" && d.type === "escalate");
+  const review = holdIndex >= 0 ? i.decisions.slice(holdIndex + 1).find(d => d.author_type === "human") : null;
+  if (review) parts.push(el("div", { class: "verdict reveal " + (review.type === "human_approve" ? "ok" : "bad") },
+    el("h3", {}, review.type === "human_approve" ? `Gel levé par ${review.author}` : `Dossier rejeté par ${review.author} (conformité)`), el("span", {}, review.justification)));
+  if (i.status === "compliance_cleared") parts.push(committeeBox(i, c));
+  else if (i.status === "approved" || (i.status === "rejected" && review?.type !== "human_reject")) {
     const d = i.decisions.at(-1);
     parts.push(el("div", { class: "verdict reveal " + (i.status === "approved" ? "ok" : "bad") }, el("h3", {}, i.status === "approved" ? "Subvention approuvée par le comité" : "Demande rejetée par le comité"),
       el("span", {}, `${d.author} : ${d.justification}`)));
   }
-  badge("b6", i.status === "approved" ? "Approuvé" : i.status === "rejected" ? "Rejeté" : "Décision du comité attendue", i.status === "approved");
-  put($("r6"), ...parts);
+  const labels = { compliance_hold: "Gelé : revue conformité", compliance_cleared: "Décision du comité attendue", approved: "Approuvé", rejected: "Rejeté" };
+  badge("b7", labels[i.status] || i.status, i.status === "approved");
+  put($("r7"), ...parts);
 }
-function committeeBox(i) {
+function complianceReviewBox(i) {
+  const reviewer = el("input", { value: "conformite-demo", "aria-label": "Réviseur conformité" });
+  const reason = el("input", { placeholder: "Ex. homonyme : date de naissance et numéro de registre différents", "aria-label": "Justification" });
+  const decide = lift => async () => {
+    try { state.intake = await post(`/api/compliance/${i.dossier_id}/review`, { reviewer_id: reviewer.value, approve: lift, justification: reason.value }); renderIntake(); toast(lift ? "Gel levé : le dossier passe au comité." : "Dossier rejeté (conformité).", "ok"); }
+    catch (error) { toast(error.message, "error"); }
+  };
+  const lift = el("button", { class: "btn success", type: "button" }, "Lever le gel (faux positif)");
+  const reject = el("button", { class: "btn secondary", type: "button" }, "Rejeter le dossier");
+  lift.onclick = () => busy(lift, "Enregistrement…", decide(true)); reject.onclick = () => busy(reject, "Enregistrement…", decide(false));
+  return el("div", { class: "panel reveal" }, el("h3", {}, "Revue conformité (humaine)"),
+    el("div", { class: "review" }, el("label", {}, "Réviseur conformité", reviewer), el("label", {}, "Justification", reason), el("div", { class: "decision-row" }, lift, reject)));
+}
+function committeeBox(i, c) {
+  const conditions = (c?.findings || []).filter(f => f.kind === "condition");
   const reviewer = el("input", { value: "comite-demo", "aria-label": "Membre du comité" });
-  const reason = el("input", { placeholder: "Motif de la décision", "aria-label": "Justification" });
+  const reason = el("input", { placeholder: "Motif de la décision", "aria-label": "Justification", value: conditions.length ? "Accordé sous conditions : " + conditions.map(f => f.article).join(", ") : "" });
   const decide = approve => async () => {
     try { state.intake = await post(`/api/analysis/${i.dossier_id}/decision`, { reviewer_id: reviewer.value, approve, justification: reason.value }); renderIntake(); toast("Décision du comité enregistrée.", "ok"); }
     catch (error) { toast(error.message, "error"); }
@@ -707,6 +786,7 @@ function committeeBox(i) {
   const no = el("button", { class: "btn secondary", type: "button" }, "Rejeter");
   ok.onclick = () => busy(ok, "Enregistrement…", decide(true)); no.onclick = () => busy(no, "Enregistrement…", decide(false));
   return el("div", { class: "panel reveal" }, el("h3", {}, "Décision du comité"),
+    conditions.length ? el("div", { class: "alert warn" }, el("b", {}, "Conditions posées par la politique de conformité"), el("ul", {}, conditions.map(f => el("li", {}, `${f.article} : ${f.message}`)))) : null,
     el("div", { class: "review" }, el("label", {}, "Membre du comité", reviewer), el("label", {}, "Justification", reason), el("div", { class: "decision-row" }, ok, no)));
 }
 function missingBox(i) {
@@ -748,16 +828,6 @@ function handoffCard(data) {
   return el("div", { class: "success reveal" }, el("h3", {}, "Dossier transmis à l'agent Intake (Box 2)"),
     el("div", { class: "fields" }, [["Dossier", d.dossier_id], ["Statut", d.status], ["Montant demandé", `${d.requested_amount} ${d.currency}`], ["Pièces", d.pieces.map(p => p.piece_type).join(", ")]]
       .map(([k, v]) => el("div", { class: "field" }, el("small", {}, k), el("b", {}, v)))));
-}
-async function handoff() {
-  await busy($("handoffBtn"), "Transmission…", async () => {
-    try {
-      const data = await post(`/api/applications/${state.case.application_id}/handoff`);
-      state.handoff = data; state.intake = data.intake; render(data.case); renderIntake();
-      toast("Dossier transmis à l'agent Intake.", "ok"); $("s5").scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-    catch (error) { toast(error.message, "error"); }
-  });
 }
 async function fillResponseFromSample() {
   if (!state.sample) return;
@@ -804,8 +874,11 @@ $("responseBtn").onclick = () => busy($("responseBtn"), "Lecture des documents�
     const data = new FormData();
     state.case.fund.required_documents.forEach(doc => { const file = $("up_" + doc.document_id)?.files[0]; if (file) data.append(doc.document_id, file); });
     await api(`/box1/portal/${state.token}/response`, { method: "POST", body: data });
-    render(await api(`/api/applications/${state.case.application_id}`));
-    $("r4").scrollIntoView({ behavior: "smooth", block: "start" });
+    const c = await api(`/api/applications/${state.case.application_id}`);
+    state.handoff = c.handoff; state.intake = c.intake;
+    render(c); renderIntake();
+    if (c.intake) { toast("Documents validés : dossier transmis à la Box 2.", "ok"); $("s5").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else { toast("Documents invalidés : motifs envoyés au client.", "error"); $("r4").scrollIntoView({ behavior: "smooth", block: "start" }); }
   } catch (error) { toast(error.message, "error"); }
 });
 

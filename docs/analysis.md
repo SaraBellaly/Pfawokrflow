@@ -3,7 +3,8 @@
 L'agent Analyse prend un dossier `ready_for_analysis` (sortie de la Box 2) et prépare la décision du comité.
 
 ```
-ready_for_analysis → ratios + score (code) → note de synthèse (Ollama, local) → analyzed → comité : approved ou rejected
+ready_for_analysis → ratios + score (code) → note de synthèse (Ollama, local) → analyzed
+  → agent Conformité (voir compliance.md) → compliance_cleared → comité : approved ou rejected
 ```
 
 ## Ce qui est calculé en code (`packages/analysis/scoring.py`)
@@ -31,7 +32,7 @@ Recommandation **calculée** : ≥ 70 favorable, 50 à 69 réservé, < 50 défav
 
 ## Décision du comité
 
-Un membre du comité approuve (`human_approve`, statut `approved`) ou rejette (`human_reject`, statut `rejected`), avec une justification obligatoire. L'événement `analysis_completed` et la décision prolongent la chaîne d'audit du dossier.
+Le comité ne décide qu'**après l'agent Conformité** (statut `compliance_cleared`) ; le réviseur qui a levé un gel conformité ne peut pas siéger (article 8 de la politique). Un membre du comité approuve (`human_approve`, statut `approved`) ou rejette (`human_reject`, statut `rejected`), avec une justification obligatoire, en reprenant les conditions posées par la conformité. L'événement `analysis_completed` et la décision prolongent la chaîne d'audit du dossier.
 
 ## Tests
 

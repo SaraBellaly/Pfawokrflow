@@ -26,6 +26,7 @@ class IntakeScenario:
     scanned: bool = False
     blur: float = .35
     omit: tuple[str, ...] = ()
+    expected_compliance: str = "compliance_cleared"  # après l'analyse : criblage sanctions (agent Conformité)
 
 
 INTAKE_SCENARIOS = [
@@ -39,6 +40,11 @@ INTAKE_SCENARIOS = [
     IntakeScenario("intake_liste_sensible", "Client présent sur la liste sensible (nom écrit autrement).", ("R1",), "pending_human_review",
                    organization="Import Rho (FICTIF) S.A.R.L."),
     IntakeScenario("intake_devis_manquant", "Devis absent : relance du client.", ("R4",), "awaiting_documents", omit=("quote",)),
+    # Dossiers simples pour la Box 2, gelés ensuite par l'agent Conformité (liste de sanctions fictive).
+    IntakeScenario("conformite_sanction", "Organisation inscrite sur la liste de sanctions : dossier gelé après l'analyse.", ("R9",), "ready_for_analysis",
+                   organization="Trans Globex Holding (FICTIF) SARL", expected_compliance="compliance_hold"),
+    IntakeScenario("conformite_nom_proche", "Nom proche d'une organisation sanctionnée : alerte faible, dossier gelé après l'analyse.", ("R9",),
+                   "ready_for_analysis", organization="Comptoir Zefir Import (FICTIF) SARL", expected_compliance="compliance_hold"),
 ]
 
 

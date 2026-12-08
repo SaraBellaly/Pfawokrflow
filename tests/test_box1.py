@@ -71,7 +71,11 @@ def test_response_scenarios(scenario, ocr, face) -> None:
     service, case = run_response_scenario(scenario, ocr, face)
     codes = issue_codes(case.form.issues)
     assert codes == set(scenario.expected)
-    assert case.status is (CaseStatus.RESPONSE_REVIEW if scenario.expected else CaseStatus.READY_FOR_INTAKE)
+    assert case.status is (CaseStatus.RESPONSE_REJECTED if scenario.expected else CaseStatus.READY_FOR_INTAKE)
+    assert case.form.status is (ReviewStatus.REJECTED if scenario.expected else ReviewStatus.PASSED)
+    decision = case.audit[-2 if case.handoff else -1].payload
+    assert decision["decision"] == ("auto_rejected" if scenario.expected else "auto_validated") and decision["decided_by"] == "box1-agent"
+    assert (case.handoff is None) == bool(scenario.expected)
     assert read_form(case.final_form_pdf)["organization_name"] == case.applicant.organization_name
     assert verify_audit_chain(case.audit)
 
@@ -103,19 +107,38 @@ def test_audit_contains_no_personal_data_and_detects_tampering(ocr, face) -> Non
     assert not verify_audit_chain([case.audit[0], forged, *case.audit[2:]])
 
 
-def test_human_review_is_traced_and_handoff_matches_contract(ocr, face) -> None:
+def test_invalid_documents_are_rejected_without_human(ocr, face) -> None:
     scenario = next(item for item in RESPONSE_SCENARIOS if item.name == "champ_manquant")
     service, case = run_response_scenario(scenario, ocr, face, 302)
+    assert case.status is CaseStatus.RESPONSE_REJECTED and case.handoff is None
     with pytest.raises(Box1Error):
         service.create_intake_dossier(case.application_id)
-    with pytest.raises(Box1Error):
-        service.complete_review(case.application_id, "reviewer-1", " ")
-    service.complete_review(case.application_id, "reviewer-1", "Titre confirmé", {"project_title": "Projet corrigé (FICTIF)"})
-    assert case.form.value("project_title") == "Projet corrigé (FICTIF)" and case.form.reviewed_by == "reviewer-1"
-    client, dossier = service.create_intake_dossier(case.application_id)
+    with pytest.raises(ResponseAlreadyReceived):
+        service.receive_response(case.application_id, case.response_files)
+    mail = case.outbox[-1]
+    assert mail["subject"].endswith("documents non conformes") and "Titre du projet" in mail["body"]
+    assert case.audit[-1].payload["blocking_issues"] == ["FIELD_MISSING"] and verify_audit_chain(case.audit)
+
+
+def test_valid_documents_go_to_intake_without_human(ocr, face) -> None:
+    service, case = run_response_scenario(RESPONSE_SCENARIOS[0], ocr, face, 304)
+    assert case.status is CaseStatus.READY_FOR_INTAKE and case.form.reviewed_by is None
+    client, dossier = case.handoff
     assert dossier.status is DossierStatus.SUBMITTED and dossier.client_id == client.client_id
     assert {piece.piece_type.value for piece in dossier.pieces} == {"identity_document", "balance_sheet", "quote"}
-    assert case.audit[-1].event_type.value == "intake_handoff_created" and verify_audit_chain(case.audit)
+    assert [event.event_type.value for event in case.audit[-2:]] == ["application_form_completed", "intake_handoff_created"]
+    assert service.create_intake_dossier(case.application_id) == case.handoff  # pas de second dossier
+    assert verify_audit_chain(case.audit)
+
+
+def test_missing_financial_piece_is_left_to_intake(ocr, face) -> None:
+    from box1.scenarios import ResponseScenario
+    handed = []
+    service, case = run_response_scenario(ResponseScenario("devis_absent", options={"omit": ("quote",)}), ocr, face, 305,
+                                          on_handoff=handed.append)
+    assert case.status is CaseStatus.READY_FOR_INTAKE and handed == [case]
+    assert [(item.code, item.blocking) for item in case.form.issues] == [("DOCUMENT_MISSING", False)]
+    assert {piece.piece_type.value for piece in case.handoff[1].pieces} == {"identity_document", "balance_sheet"}
 
 
 def test_identity_review_can_unlock_sending(ocr, face) -> None:

@@ -12,6 +12,8 @@ Décisions métier à trancher par l'équipe.
 | D1 | Un dossier `simple` est **transmis à l'étape suivante** (`auto_forward`, statut `ready_for_analysis`), pas approuvé. |
 | D2 | R3 (50 000 €) et R7 b (devis > 30 % du CA) sont **conservées** telles quelles pour la subvention. |
 | D3 | R4 et R5 sont **conservées**, même si la Box 1 filtre déjà les pièces manquantes. |
+| D4 | Les documents du client sont **validés ou invalidés automatiquement** par la Box 1 sur leur contenu, sans validation humaine. Validés : transmis aussitôt à la Box 2. Invalidés : statut `response_rejected`, motifs envoyés au client. Voir `box1.md`. |
+| D5 | L'**agent Conformité** passe après l'agent Analyse et avant le comité. Il contrôle le KYC du dirigeant, les bénéficiaires effectifs, les sanctions et la politique interne fictive (règles en code, articles retrouvés par RAG). Toute alerte, même faible, gèle le dossier (`compliance_hold`) jusqu'à la décision d'un réviseur conformité, qui ne siège pas ensuite au comité. Voir `compliance.md`. |
 
 Les autres questions restent ouvertes ci-dessous.
 
@@ -48,3 +50,14 @@ Si une réponse change, il faut mettre à jour : `glossary.md` (si le vocabulair
 | Q16 | Comment comparer les noms (R1, R7 a) ? | Normalisation : sans accents, majuscules, ponctuation remplacée par des espaces, espaces réduits, formes juridiques conservées. | Tranchée : option C (voir ci-dessus). |
 | Q17 | Quel délai entre deux relances ? | Sans objet au MVP (relances simulées). À définir avant tout envoi réel. | Non utilisé. |
 | Q18 | Faut-il appliquer le seuil de confiance à tous les champs extraits ou aux seuls champs obligatoires ? | Champs obligatoires uniquement. | Neutre : les fixtures ne contiennent que les champs de `MANDATORY_FIELDS`, donc les deux options donnent le même résultat. |
+
+## Q19 à Q22 : agent Conformité
+
+Q19 à Q21 sont appliquées dans le code pour la démonstration, sans être validées ; Q22 n'est pas faite. Voir `compliance.md`.
+
+| # | Question | Proposition par défaut | État actuel du dépôt |
+|---|---|---|---|
+| Q19 | Quels seuils pour la comparaison approchée des noms (criblage sanctions) ? | Score ≥ 0,85, chaque mot ≥ 0,80 (`compliance/screening.py`). | **Appliqué, non calibré** : à mesurer sur une liste réelle (taux de faux positifs). |
+| Q20 | Les seuils de la politique fictive (justificatifs au-delà de 30 000 €, deux tranches sous 12 mois d'activité, double financement sur 24 mois) conviennent-ils ? | Valeurs de `politique-conformite-fictive.md`. | **Appliqué** pour la démonstration (`compliance/policy.py`). |
+| Q21 | La Box 1 doit-elle exiger la déclaration des bénéficiaires effectifs (champ bloquant) ? | Non : champ facultatif en Box 1, l'agent Conformité gèle le dossier si la déclaration manque. | **Appliqué** : le dossier FICT-ENT-001 (PDF déjà versé) n'a pas ce champ. |
+| Q22 | Faut-il ajouter les contrôles PPE (personnes politiquement exposées) et pays à risque (type GAFI) ? | Oui, avec des listes fictives, comme le criblage sanctions. | Non fait. |

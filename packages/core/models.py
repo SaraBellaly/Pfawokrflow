@@ -96,7 +96,9 @@ class DossierStatus(str, Enum):
     UNDER_REVIEW = "under_review"
     PENDING_HUMAN_REVIEW = "pending_human_review"
     READY_FOR_ANALYSIS = "ready_for_analysis"  # validé par l'Intake : passe à l'étape suivante
-    ANALYZED = "analyzed"                      # analyse faite : en attente de la décision du comité
+    ANALYZED = "analyzed"                      # analyse faite : en attente du criblage conformité
+    COMPLIANCE_HOLD = "compliance_hold"        # gelé : alerte conformité, en attente d'une revue humaine
+    COMPLIANCE_CLEARED = "compliance_cleared"  # conformité vérifiée : en attente de la décision du comité
     APPROVED = "approved"
     REJECTED = "rejected"
 
@@ -190,6 +192,8 @@ class AuditEventType(str, Enum):
     APPLICATION_REVIEW_COMPLETED = "application_review_completed"
     INTAKE_HANDOFF_CREATED = "intake_handoff_created"
     ANALYSIS_COMPLETED = "analysis_completed"
+    COMPLIANCE_SCREENING_COMPLETED = "compliance_screening_completed"
+    COMPLIANCE_REVIEW_COMPLETED = "compliance_review_completed"
 
 
 class Currency(str, Enum):
