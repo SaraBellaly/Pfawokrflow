@@ -44,6 +44,12 @@ class FakeLlm:
 
 
 def test_generated_files_are_up_to_date() -> None:
+    """Les fichiers de FOC correspondent à tools/gen_foc.py.
+
+    Les PDF sont comparés sur leur contenu (texte extrait et valeurs des champs), pas sur leurs octets :
+    les octets d'un PDF dépendent de la version de la bibliothèque (pypdf, ReportLab), alors que le contenu
+    ne change pas. Les JSON restent comparés octet par octet.
+    """
     import subprocess, sys
     result = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_foc.py"), "--check"], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout
