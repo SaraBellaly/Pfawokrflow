@@ -96,6 +96,7 @@ class DossierStatus(str, Enum):
     UNDER_REVIEW = "under_review"
     PENDING_HUMAN_REVIEW = "pending_human_review"
     READY_FOR_ANALYSIS = "ready_for_analysis"  # validé par l'Intake : passe à l'étape suivante
+    ANALYZED = "analyzed"                      # analyse faite : en attente de la décision du comité
     APPROVED = "approved"
     REJECTED = "rejected"
 
@@ -188,6 +189,7 @@ class AuditEventType(str, Enum):
     APPLICATION_FORM_COMPLETED = "application_form_completed"
     APPLICATION_REVIEW_COMPLETED = "application_review_completed"
     INTAKE_HANDOFF_CREATED = "intake_handoff_created"
+    ANALYSIS_COMPLETED = "analysis_completed"
 
 
 class Currency(str, Enum):

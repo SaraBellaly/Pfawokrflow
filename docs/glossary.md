@@ -15,7 +15,8 @@ Les valeurs entre `backticks` sont les valeurs techniques (en anglais). Les libe
 | `under_review` | En analyse | Pièces complètes, règles de routage en cours d'évaluation |
 | `pending_human_review` | En attente de validation humaine | Dossier routé `sensitive`, dans la file du validateur humain |
 | `ready_for_analysis` | Prêt pour l'étape suivante | Dossier validé par l'Intake (`auto_forward` ou `human_approve`) et transmis à l'étape suivante (analyse) |
-| `approved` | Approuvé | Décision finale positive (`human_approve`), prise à une étape ultérieure |
+| `analyzed` | Analysé | Ratios, score et note de synthèse produits par l'agent Analyse ; en attente de la décision du comité |
+| `approved` | Approuvé | Décision finale positive du comité (`human_approve`) après l'analyse |
 | `rejected` | Rejeté | Décision finale négative (`human_reject` uniquement) |
 
 ## Types de pièce : `PieceType`
@@ -83,6 +84,7 @@ La relance automatique pour pièce manquante produit une `Decision` `request_doc
 | `application_form_completed` | Box 1 : le formulaire de demande est rempli et contrôlé |
 | `application_review_completed` | Box 1 : un humain valide un formulaire signalé |
 | `intake_handoff_created` | Box 1 : le dossier est prêt pour l'agent Intake (Box 2) |
+| `analysis_completed` | Agent Analyse : score, recommandation et note de synthèse produits |
 
 ## Autres termes
 

@@ -17,11 +17,18 @@ from box1.samples import generate_samples
 from box1.scenarios import NOW, TODAY
 
 
+class FakeLlm:
+    model = "fake-llm"
+
+    def complete(self, system: str, prompt: str) -> str:
+        return json.dumps({"synthese": "Score de 86/100.", "points_forts": ["Marge nette de 7,0 %"], "points_vigilance": []})
+
+
 @pytest.fixture(scope="module")
 def demo(tmp_path_factory):
     folder = tmp_path_factory.mktemp("samples")
-    generate_samples(folder, TODAY, {"cin_valide", "piece_expiree", "fiscal_non_regulier", "intake_devis_manquant", "intake_devis_autre_societe"})
-    app = create_demo_app(folder, ocr=RapidOcrEngine(), face=HogFaceEngine(), clock=lambda: NOW, today=TODAY)
+    generate_samples(folder, TODAY, {"cin_valide", "piece_expiree", "fiscal_non_regulier", "intake_devis_manquant", "intake_devis_autre_societe", "startup_foc"})
+    app = create_demo_app(folder, ocr=RapidOcrEngine(), face=HogFaceEngine(), clock=lambda: NOW, today=TODAY, llm=FakeLlm())
     return TestClient(app, base_url="http://localhost"), folder, {item["name"]: item for item in json.loads((folder / "manifest.json").read_text())["cases"]}
 
 
@@ -146,3 +153,24 @@ def test_box2_sensitive_case_needs_validator(demo) -> None:
     final = client.post(f"/api/intake/{dossier}/decision", json={"reviewer_id": "v", "approve": True, "justification": "Devis vérifié"}).json()
     assert final["status"] == "ready_for_analysis" and final["decisions"][-1]["type"] == "human_approve"
     assert client.get("/api/intake/INCONNU").status_code == 404
+
+
+def test_foc_through_analysis_and_committee(demo) -> None:
+    client, folder, cases = demo
+    case = cases["startup_foc"]
+    view = start(client, folder, case)
+    assert view["status"] == "identity_verified"
+    url = f"/api/applications/{view['application_id']}"
+    answer(client, folder, case, client.post(f"{url}/send").json()["token"])
+    assert client.get(url).json()["status"] == "ready_for_intake"
+    intake = client.post(f"{url}/handoff").json()["intake"]
+    assert intake["status"] == "ready_for_analysis"
+    dossier = intake["dossier_id"]
+    assert client.post(f"/api/analysis/{dossier}/decision", json={"reviewer_id": "c", "approve": True, "justification": "x"}).status_code == 409
+    analysed = client.post(f"/api/analysis/{dossier}").json()
+    assert analysed["status"] == "analyzed" and analysed["analysis"]["score"] == 86
+    assert analysed["analysis"]["recommendation"] == "favorable" and analysed["analysis"]["note"]["source"] == "llm"
+    assert client.post(f"/api/analysis/{dossier}").status_code == 409
+    final = client.post(f"/api/analysis/{dossier}/decision", json={"reviewer_id": "comite", "approve": True, "justification": "Dossier solide"}).json()
+    assert final["status"] == "approved" and final["decisions"][-1]["type"] == "human_approve"
+    assert client.get("/api/config").json()["llm"] == {"available": True, "model": "fake-llm"}

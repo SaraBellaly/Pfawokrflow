@@ -29,3 +29,7 @@ python tools/gen_fixtures.py --out DIR # écrit dans un autre répertoire racine
 `gen_startup.py` régénère la startup fictive de `fixtures/startups/` : `python tools/gen_startup.py` (ou `--check` pour comparer octet par octet sans écrire, `--out DIR` pour écrire ailleurs) ; il demande `requirements.txt`.
 
 Versions utilisées pour générer ces fichiers : Pillow 13.0.0, ReportLab 5.1.3, pypdf 7.2.0. Avec d'autres versions, `--check` peut signaler un écart d'octets sur le PNG ou les PDF sans que les données soient fausses.
+
+## `gen_foc.py` : startup fictive FOC
+
+`python tools/gen_foc.py` écrit `fixtures/startups/FOC.json` et `fixtures/startups/FOC/` ; `--check` compare sans écrire (les images ne sont vérifiées qu'en présence, leur rendu dépend du système).

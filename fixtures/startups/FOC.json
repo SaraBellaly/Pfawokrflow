@@ -1,0 +1,130 @@
+{
+  "_fictitious": true,
+  "_notice": "Startup entièrement fictive : personne, entreprise, numéros, montants et documents sont inventés.",
+  "fixture_id": "FOC",
+  "scenario": "complete_simple",
+  "description": "Startup de référence du projet : dossier complet et cohérent, de la Box 1 à l'analyse.",
+  "reference_date": "2026-12-08",
+  "reference_note": "Attestations délivrées à cette date, valables 90 jours : fixer l'horloge à cette date pour rejouer le dossier.",
+  "fund_id": "FUND-FICT-SUBV-001",
+  "startup": {
+    "entity_id": "FOC",
+    "legal_name": "FOC (FICTIF) SARL",
+    "legal_representative": "Salma Fictif-Foc",
+    "city": "Casablanca",
+    "country": "MA",
+    "founded": "2023-02-01",
+    "sector": "Logiciel d'optimisation des tournées de livraison pour le e-commerce",
+    "pitch": "FOC (Flux Optimisés de Commandes, nom fictif) aide les commerçants en ligne à planifier leurs livraisons urbaines."
+  },
+  "applicant": {
+    "applicant_id": "FOC-001",
+    "surname": "FICTIF-FOC",
+    "given_names": "SALMA",
+    "birth_date": "1994-06-21",
+    "email": "salma@foc.example.test",
+    "organization_name": "FOC (FICTIF) SARL",
+    "registration_number": "FICT-RC-FOC-2023",
+    "tax_id": "FICT-IF-FOC-001",
+    "social_security_number": "FICT-CNSS-FOC-001",
+    "country": "MA"
+  },
+  "identity": {
+    "kind": "national_id",
+    "issuing_state": "UTO",
+    "document_number": "FC2468135",
+    "sex": "F",
+    "expiry_date": "2033-03-14",
+    "synthetic_face_key": "foc-fondatrice"
+  },
+  "project": {
+    "activity_start_date": "2023-02-01",
+    "employees_count": "8",
+    "project_title": "Module d'optimisation des tournées par IA",
+    "project_description": "Prévision de la demande et calcul automatique des tournées (projet fictif)",
+    "project_total_cost": "75000.00",
+    "requested_amount": "42000.00",
+    "own_contribution": "33000.00"
+  },
+  "budget": [
+    {
+      "label": "Developpement du module (devis TTC)",
+      "amount": "48000.00"
+    },
+    {
+      "label": "Recrutement data scientist (6 mois)",
+      "amount": "15000.00"
+    },
+    {
+      "label": "Serveurs et hebergement",
+      "amount": "7000.00"
+    },
+    {
+      "label": "Formation des equipes",
+      "amount": "5000.00"
+    }
+  ],
+  "balance_sheet": {
+    "fiscal_year": 2025,
+    "revenue": "420000.00",
+    "net_income": "29400.00",
+    "total_equity": "140000.00",
+    "total_debt": "98000.00"
+  },
+  "quote": {
+    "number": "FICT-DEV-FOC-2026-014",
+    "date": "2026-11-20",
+    "supplier": "Nova Data Services (FICTIF) SAS",
+    "client": "FOC (FICTIF) SARL",
+    "total_excl_tax": "40000.00",
+    "total_incl_tax": "48000.00"
+  },
+  "certificates": {
+    "issued": "2026-12-08",
+    "valid_until": "2027-03-08",
+    "codes": {
+      "FICT-TAX-FOC-FONDATRICE": "valid",
+      "FICT-SOCIAL-FOC-FONDATRICE": "valid"
+    }
+  },
+  "files": [
+    "1_piece_identite.jpg",
+    "2_selfie.jpg",
+    "3_vivacite/image_1.jpg",
+    "3_vivacite/image_2.jpg",
+    "3_vivacite/image_3.jpg",
+    "3_vivacite/image_4.jpg",
+    "3_vivacite/image_5.jpg",
+    "3_vivacite/image_6.jpg",
+    "4_reponse_client/application_form.pdf",
+    "4_reponse_client/balance_sheet.pdf",
+    "4_reponse_client/project_budget.pdf",
+    "4_reponse_client/quote.pdf",
+    "4_reponse_client/social_certificate.pdf",
+    "4_reponse_client/tax_certificate.pdf",
+    "demandeur.json"
+  ],
+  "expected": {
+    "box1_status": "ready_for_intake",
+    "routing": "simple",
+    "triggered_rules": [
+      "R9"
+    ],
+    "intake_status": "ready_for_analysis",
+    "analysis": {
+      "grid_version": "grille-subvention-v1",
+      "score": 86,
+      "max_score": 100,
+      "recommendation": "favorable",
+      "criteria": {
+        "net_margin": 15,
+        "debt_to_equity": 15,
+        "project_weight": 15,
+        "own_contribution": 15,
+        "company_age": 10,
+        "employees": 6,
+        "quote_within_cost": 10
+      }
+    }
+  }
+}

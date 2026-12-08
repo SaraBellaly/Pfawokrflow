@@ -1,0 +1,12 @@
+{
+  "applicant_id": "FOC-001",
+  "surname": "FICTIF-FOC",
+  "given_names": "SALMA",
+  "birth_date": "1994-06-21",
+  "email": "salma@foc.example.test",
+  "organization_name": "FOC (FICTIF) SARL",
+  "registration_number": "FICT-RC-FOC-2023",
+  "tax_id": "FICT-IF-FOC-001",
+  "social_security_number": "FICT-CNSS-FOC-001",
+  "country": "MA"
+}

@@ -26,6 +26,8 @@ from box1.ocr import OcrEngine, RapidOcrEngine
 from box1.portal import PortalTokens, create_portal_router
 from box1.samples import SAMPLES_VERSION, generate_samples
 from box1.service import ApplicationCase, Box1Error, Box1Service
+from analysis.agent import AnalysisAgent, AnalysisError, AnalysisReport
+from analysis.llm import OllamaClient
 from box2.intake import IntakeAgent, IntakeCase, IntakeError
 from core.models import PieceType
 
@@ -40,6 +42,17 @@ FIELD_LABELS = {
     "quote_number": "N° de devis", "quote_date": "Date", "total_amount_excl_tax": "Total HT", "total_amount_incl_tax": "Total TTC",
     "full_name": "Nom complet", "document_number": "N° de pièce", "birth_date": "Naissance", "expiry_date": "Expiration", "nationality": "Nationalité",
 }
+
+
+def analysis_view(report: AnalysisReport | None) -> dict | None:
+    if report is None:
+        return None
+    card, note = report.card, report.note
+    return {"grid_version": card.grid_version, "score": card.score, "max_score": card.max_score, "recommendation": card.recommendation,
+            "criteria": [{"key": item.key, "label": item.label, "display": item.display, "points": item.points, "max_points": item.max_points,
+                          "comment": item.comment} for item in card.criteria],
+            "note": {"summary": note.summary, "strengths": note.strengths, "concerns": note.concerns, "source": note.source,
+                     "status": note.status, "model": note.model, "seconds": note.seconds, "rejected_numbers": note.rejected_numbers}}
 
 
 class IntakeDecisionRequest(BaseModel):
@@ -119,7 +132,7 @@ async def _image(upload: UploadFile) -> Image.Image:
 
 def create_demo_app(samples_dir: Path, *, ocr: OcrEngine | None = None, face: HogFaceEngine | None = None,
                     clock: Callable[[], datetime] | None = None, today: date | None = None,
-                    real_face: OpenCvFaceEngine | None | bool = True) -> FastAPI:
+                    real_face: OpenCvFaceEngine | None | bool = True, llm=True) -> FastAPI:
     manifest_path = samples_dir / "manifest.json"
     current_day = today or date.today()
     if not manifest_path.exists() or json.loads(manifest_path.read_text(encoding="utf-8")).get("version") != SAMPLES_VERSION \
@@ -148,10 +161,18 @@ def create_demo_app(samples_dir: Path, *, ocr: OcrEngine | None = None, face: Ho
 
     intake = IntakeAgent(LockedOcr(service.ocr) if not isinstance(service.ocr, LockedOcr) else service.ocr,
                          json.loads(SENSITIVE_LIST.read_text(encoding="utf-8"))["entries"], clock=service.clock)
+    if llm is True:
+        client = OllamaClient()
+        llm = client if client.available() else None
+    analysis = AnalysisAgent(llm or None, clock=service.clock)
     app = FastAPI(title="Démo Box 1", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
     app.state.service = service
     app.include_router(create_portal_router(service))
+
+    @app.exception_handler(AnalysisError)
+    async def analysis_error(_: Request, exc: AnalysisError) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
 
     @app.exception_handler(IntakeError)
     async def intake_error(_: Request, exc: IntakeError) -> JSONResponse:
@@ -178,7 +199,8 @@ def create_demo_app(samples_dir: Path, *, ocr: OcrEngine | None = None, face: Ho
 
     @app.get("/api/config")
     def config() -> dict:
-        return {"real_mode_available": service.real_face_engine is not None, "real_mode_error": real_error, "engines": engines}
+        return {"real_mode_available": service.real_face_engine is not None, "real_mode_error": real_error, "engines": engines,
+                "llm": {"available": analysis.llm is not None, "model": getattr(analysis.llm, "model", None)}}
 
     @app.get("/api/samples")
     def samples() -> dict:
@@ -279,6 +301,20 @@ def create_demo_app(samples_dir: Path, *, ocr: OcrEngine | None = None, face: Ho
         if not documents:
             raise HTTPException(422, "Aucune pièce déposée.")
         return intake_view(intake.add_documents(dossier_id, documents))
+
+    @app.post("/api/analysis/{dossier_id}")
+    def run_analysis(dossier_id: str) -> dict:
+        get_intake(dossier_id)
+        form = service.cases[dossier_id].form if dossier_id in service.cases else None
+        values = {item.name: item.value for item in form.values} if form else {}
+        analysis.analyse(intake.cases[dossier_id], values)
+        return intake_view(intake.cases[dossier_id]) | {"analysis": analysis_view(analysis.reports.get(dossier_id))}
+
+    @app.post("/api/analysis/{dossier_id}/decision")
+    def committee(dossier_id: str, body: IntakeDecisionRequest) -> dict:
+        get_intake(dossier_id)
+        analysis.committee_decision(intake.cases[dossier_id], body.reviewer_id, body.approve, body.justification)
+        return intake_view(intake.cases[dossier_id]) | {"analysis": analysis_view(analysis.reports.get(dossier_id))}
 
     @app.post("/api/intake/{dossier_id}/decision")
     def intake_decision(dossier_id: str, body: IntakeDecisionRequest) -> dict:

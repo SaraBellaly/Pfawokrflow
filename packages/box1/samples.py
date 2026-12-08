@@ -15,7 +15,7 @@ from box1.scenarios import IDENTITY_SCENARIOS, RESPONSE_SCENARIOS, identity_inpu
 
 
 #: À incrémenter quand le contenu des exemples change : la démo les régénère alors au démarrage.
-SAMPLES_VERSION = 2
+SAMPLES_VERSION = 3
 
 DESCRIPTIONS = {
     "cin_valide": "CIN valide, tout est conforme", "passeport_valide": "Passeport valide", "titre_sejour_valide": "Titre de séjour valide",
@@ -29,6 +29,7 @@ DESCRIPTIONS = {
     "cnss_autre_numero": "Attestation CNSS avec un autre numéro", "code_revoque": "Attestation fiscale révoquée", "code_inconnu": "Attestation CNSS au code inconnu",
     "intake_simple": "Box 2 : bilan et devis cohérents", "intake_scans": "Box 2 : bilan et devis scannés", "intake_devis_autre_societe": "Box 2 : devis au nom d'une autre société",
     "intake_forme_juridique": "Box 2 : forme juridique différente sur le devis", "intake_devis_trop_eleve": "Box 2 : devis > 30 % du chiffre d'affaires",
+    "startup_foc": "Startup de référence FOC : dossier complet jusqu'à l'analyse",
     "intake_bilan_illisible": "Box 2 : bilan et devis illisibles", "intake_liste_sensible": "Box 2 : client sur la liste sensible", "intake_devis_manquant": "Box 2 : devis manquant",
 }
 
@@ -117,6 +118,20 @@ def generate_samples(output: Path, today: date | None = None, only: set[str] | N
                     entry["followup"][name] = f"5_apres_relance/{name}.pdf"
                     (output / scenario.name / entry["followup"][name]).write_bytes(followup[name])
             cases.append(entry)
+    from startups import foc
+
+    registry |= foc.certificate_codes()
+    if only is None or "startup_foc" in only:
+        folder = output / "startup_foc"
+        for name, content in foc.box1_files(today).items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_bytes(content)
+        cases.append({"name": "startup_foc", "category": "startup", "expected_issues": [], "applicant": "demandeur.json",
+                      "document": "1_piece_identite.jpg", "selfie": "2_selfie.jpg",
+                      "frames": [f"3_vivacite/image_{index}.jpg" for index in range(1, 7)],
+                      "response": {name: f"4_reponse_client/{name}.pdf" for name in ("application_form", "tax_certificate", "social_certificate",
+                                                                                     "project_budget", "balance_sheet", "quote")},
+                      "expected_intake": {"rules": ["R9"], "status": "ready_for_analysis"}})
     manifest = {"version": SAMPLES_VERSION, "generated_on": today.isoformat(), "notice": "Données entièrement fictives.", "cases": cases}
     (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (output / "registre_attestations.json").write_text(json.dumps(registry, indent=2, sort_keys=True) + "\n", encoding="utf-8")

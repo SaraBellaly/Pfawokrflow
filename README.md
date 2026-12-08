@@ -53,6 +53,14 @@ python tools/eval_box1.py --out docs/box1-evaluation.json
 
 Lecture du bilan et du devis, relances et routage R1 à R9 sur le dossier transmis par la Box 1. Voir [docs/box2.md](docs/box2.md).
 
+## Agent Analyse
+
+Ratios et score calculés en code, note de synthèse rédigée par un LLM local (Ollama, `mistral:latest` par défaut), puis décision du comité. Voir [docs/analysis.md](docs/analysis.md).
+
+## Startup fictive FOC
+
+Dossier de référence complet et prérempli pour tout le projet : [fixtures/startups/README-FOC.md](fixtures/startups/README-FOC.md). Dans la démo : menu « Startup de référence ».
+
 ## Tests
 
 `pytest` est configuré dans `pyproject.toml`, avec `packages/` ajouté au chemin d'import. Les tests vérifient :
@@ -72,6 +80,8 @@ Lecture du bilan et du devis, relances et routage R1 à R9 sur le dossier transm
 | [packages/api/](packages/api/) | Application FastAPI (config, routeurs, healthcheck) |
 | [packages/box1/](packages/box1/) | Box 1 : scan de pièce, vérification faciale, portail client, formulaire |
 | [packages/box2/](packages/box2/) | Box 2 : agent Intake (extraction, routage, relances) |
+| [packages/analysis/](packages/analysis/) | Agent Analyse (ratios, score, note Ollama, comité) |
+| [packages/startups/](packages/startups/) | Startup fictive FOC |
 | [config/funds/](config/funds/) | Profils de fonds (subvention fictive) |
 | [packages/worker/](packages/worker/) | Worker Celery (tâches OCR et extraction, stubs) |
 | [alembic/](alembic/) | Migrations : schéma initial + table d'audit append-only avec triggers |

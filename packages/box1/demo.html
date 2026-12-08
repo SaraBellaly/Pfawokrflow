@@ -34,7 +34,7 @@ button,input,select{font:inherit;color:inherit}
 .ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600}
 .ghost:hover{background:rgba(255,255,255,.2)}
 .stepper{margin:-56px auto 0;max-width:1180px;padding:0 16px;position:sticky;top:8px;z-index:20}
-.stepper ol{list-style:none;margin:0;padding:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.stepper ol{list-style:none;margin:0;padding:10px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 .stepper li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;min-width:0;transition:background .3s}
 .stepper .dot{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);transition:all .35s}
 .stepper .lbl{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -185,6 +185,11 @@ dialog[open]{animation:pop .25s ease}
 .verdict.warn{background:var(--warn-soft);color:var(--warn)}
 .verdict.bad{background:var(--bad-soft);color:var(--bad)}
 .decision-row{display:flex;gap:8px;flex-wrap:wrap}
+.score{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.ring{--p:0;width:118px;height:118px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ring) calc(var(--p)*1%),var(--line) 0);transition:--p 1s}
+.ring div{width:92px;height:92px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;text-align:center;line-height:1.1}
+.ring b{font-size:28px}.ring small{font-size:12px;color:var(--muted)}
+.note{border-left:4px solid var(--accent);padding:12px 14px;background:var(--surface);border-radius:10px;font-size:14.5px;line-height:1.6}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -192,7 +197,7 @@ dialog[open]{animation:pop .25s ease}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:980px){.layout{grid-template-columns:1fr}aside{position:static}}
-@media (max-width:760px){.stepper ol{grid-template-columns:repeat(5,minmax(0,1fr));padding:6px;gap:2px}.stepper li{flex-direction:column;gap:4px;padding:6px 2px;text-align:center}.stepper .lbl{font-size:11px;max-width:100%}.stepper .st{display:none}.drop.wide{grid-column:auto}.review{grid-template-columns:1fr}.card{padding:16px}.hero{padding-bottom:76px}}
+@media (max-width:760px){.stepper ol{grid-template-columns:repeat(6,minmax(0,1fr));padding:6px;gap:2px}.stepper li{flex-direction:column;gap:4px;padding:6px 2px;text-align:center}.stepper .lbl{font-size:11px;max-width:100%}.stepper .st{display:none}.drop.wide{grid-column:auto}.review{grid-template-columns:1fr}.card{padding:16px}.hero{padding-bottom:76px}}
 </style>
 </head>
 <body>
@@ -217,6 +222,7 @@ dialog[open]{animation:pop .25s ease}
     <li data-step="3"><span class="dot">3</span><span class="lbl">Envoi client<span class="st">En attente</span></span></li>
     <li data-step="4"><span class="dot">4</span><span class="lbl">Réponse<span class="st">En attente</span></span></li>
     <li data-step="5"><span class="dot">5</span><span class="lbl">Box 2 · Intake<span class="st">En attente</span></span></li>
+    <li data-step="6"><span class="dot">6</span><span class="lbl">Analyse<span class="st">En attente</span></span></li>
   </ol>
 </nav>
 
@@ -271,6 +277,11 @@ dialog[open]{animation:pop .25s ease}
     <div class="card-head"><h2><span class="num">5</span>Agent Intake (Box 2)</h2><span id="b5"></span></div>
     <p class="desc">L'agent lit le bilan et le devis, vérifie les pièces et applique les règles R1 à R9. Un dossier simple passe à l'étape suivante ; un dossier sensible attend un validateur ; une pièce manquante déclenche une relance.</p>
     <div class="results" id="r5"></div>
+  </section>
+  <section class="card locked" id="s6">
+    <div class="card-head"><h2><span class="num">6</span>Agent Analyse et décision du comité</h2><span id="b6"></span></div>
+    <p class="desc">Les ratios et le score sont calculés en code ; le LLM local (Ollama) rédige seulement la note de synthèse, à partir de ces chiffres. Le comité décide.</p>
+    <div class="results" id="r6"></div>
   </section>
 </main>
 
@@ -506,10 +517,18 @@ const INTAKE_STATUS = {
   awaiting_documents: ["warn", "En attente de pièces", "Une pièce obligatoire manque : l'agent a relancé le client (relance simulée)."],
   rejected: ["bad", "Rejeté par le validateur", "Décision humaine : le dossier ne poursuit pas."],
 };
+function analysisStep() {
+  const i = state.intake;
+  if (!i || !(i.status === "ready_for_analysis" || i.analysis)) return ["", "En attente"];
+  if (!i.analysis) return ["active", "À lancer"];
+  if (i.status === "approved") return ["done", "Approuvé"];
+  if (i.status === "rejected") return ["warn", "Rejeté"];
+  return ["warn", "Comité"];
+}
 function intakeStep(st) {
   const i = state.intake;
   if (!i) return st === "ready_for_intake" ? ["active", "Prêt"] : ["", "En attente"];
-  if (i.status === "ready_for_analysis") return ["done", "Étape suivante"];
+  if (i.status === "ready_for_analysis" || i.analysis) return ["done", "Étape suivante"];
   if (i.status === "rejected") return ["warn", "Rejeté"];
   return ["warn", i.status === "awaiting_documents" ? "Pièces attendues" : "À revoir"];
 }
@@ -521,6 +540,7 @@ function updateStepper(c) {
     3: !c || st === "identity_review" ? ["", "En attente"] : c.outbox.length ? ["done", "Envoyé"] : ["active", "À envoyer"],
     4: !c?.outbox.length ? ["", "En attente"] : !c.form ? ["active", "À déposer"] : st === "response_review" ? ["warn", "À revoir"] : ["done", "Complet"],
     5: intakeStep(st),
+    6: analysisStep(),
   };
   document.querySelectorAll("#stepper li").forEach(li => { const [cls, text] = steps[li.dataset.step]; li.className = cls; li.querySelector(".st").textContent = text; });
 }
@@ -599,8 +619,8 @@ const PIECE_LABELS = { identity_document: "Pièce d'identité (vérifiée en Box
 function renderIntake() {
   const i = state.intake;
   $("s5").classList.toggle("locked", !i);
-  if (!i) { put($("r5")); badge("b5", ""); return; }
-  let [tone, title, text] = INTAKE_STATUS[i.status] || ["warn", i.status, ""];
+  if (!i) { put($("r5")); badge("b5", ""); put($("r6")); badge("b6", ""); $("s6").classList.add("locked"); return; }
+  let [tone, title, text] = INTAKE_STATUS[i.analysis ? "ready_for_analysis" : i.status] || ["warn", i.status, ""];
   const last = i.decisions.at(-1);
   if (i.status === "ready_for_analysis" && last?.author_type === "human") text = `Validé par ${last.author} après revue humaine : le dossier passe à l'étape suivante.`;
   badge("b5", title, tone === "ok");
@@ -616,11 +636,78 @@ function renderIntake() {
     pieces.length ? el("div", { class: "two reveal" }, pieces) : null,
   ];
   if (i.status === "awaiting_documents") parts.push(missingBox(i));
+  setTimeout(renderAnalysis, 0);
   if (i.status === "pending_human_review") parts.push(intakeDecisionBox(i));
   if (i.outbox.length) parts.push(el("div", { class: "panel reveal" }, el("h3", {}, "Relances envoyées au client (simulées)"), el("ul", { class: "checklist" }, i.outbox.map(m => el("li", {}, `${m.subject} — ${m.body}`)))));
   parts.push(el("div", { class: "panel reveal" }, el("h3", {}, "Décisions"), el("table", {}, i.decisions.map(d => el("tr", {}, el("th", {}, `${d.type} · ${d.author_type === "human" ? d.author : "agent"}`), el("td", {}, d.justification))))));
   put($("r5"), ...parts);
   updateStepper(state.case); renderSide(state.case);
+}
+const RECO = { favorable: ["ok", "Avis favorable"], "réservé": ["warn", "Avis réservé"], "défavorable": ["bad", "Avis défavorable"] };
+const NOTE_STATUS = {
+  ok: "Rédigée par le LLM local",
+  disabled: "Ollama non détecté : note rédigée à partir d'un modèle fixe",
+  unavailable: "Ollama n'a pas répondu : note rédigée à partir d'un modèle fixe",
+  invalid_json: "Réponse du LLM mal formée : note rédigée à partir d'un modèle fixe",
+  rejected_numbers: "Réponse du LLM rejetée (chiffres absents des données) : note rédigée à partir d'un modèle fixe",
+};
+function renderAnalysis() {
+  const i = state.intake;
+  const open = i && (i.status === "ready_for_analysis" || i.analysis);
+  $("s6").classList.toggle("locked", !open);
+  if (!open) { put($("r6")); badge("b6", ""); return; }
+  const a = i.analysis;
+  if (!a) {
+    const llm = state.config?.llm;
+    const run = el("button", { class: "btn", type: "button" }, "Lancer l'analyse");
+    run.onclick = () => busy(run, llm?.available ? `Analyse en cours (${llm.model})…` : "Analyse en cours…", async () => {
+      try { state.intake = await post(`/api/analysis/${i.dossier_id}`); renderIntake(); toast("Analyse terminée.", "ok"); $("s6").scrollIntoView({ behavior: "smooth", block: "start" }); }
+      catch (error) { toast(error.message, "error"); }
+    });
+    badge("b6", "");
+    put($("r6"), el("div", { class: "alert " + (llm?.available ? "ok" : "warn") }, el("b", {}, llm?.available ? `LLM local détecté : ${llm.model}` : "Ollama non détecté"),
+      el("span", {}, llm?.available ? "La note de synthèse prend en général 5 à 30 secondes." : "L'analyse fonctionne quand même : la note sera rédigée à partir d'un modèle fixe. Lance « ollama serve » puis redémarre la démo pour utiliser le LLM.")),
+      el("div", { class: "actions" }, run));
+    return;
+  }
+  const [tone, label] = RECO[a.recommendation] || ["warn", a.recommendation];
+  const color = tone === "ok" ? "var(--ok)" : tone === "warn" ? "var(--warn)" : "var(--bad)";
+  const ring = el("div", { class: "ring", style: `--ring:${color};--p:0` }, el("div", {}, el("span", {}, el("b", {}, a.score), el("br"), el("small", {}, "/ " + a.max_score))));
+  requestAnimationFrame(() => requestAnimationFrame(() => ring.style.setProperty("--p", Math.round(a.score / a.max_score * 100))));
+  const n = a.note;
+  const source = n.source === "llm" ? `${NOTE_STATUS.ok} ${n.model} en ${String(n.seconds).replace(".", ",")} s` : NOTE_STATUS[n.status] || n.status;
+  const parts = [
+    el("div", { class: "panel reveal" }, el("div", { class: "score" }, ring, el("div", {}, el("span", { class: "badge " + (tone === "ok" ? "ok" : "warn") }, label + " (calculé)"),
+      el("p", { class: "drop-hint", style: "margin:8px 0 0" }, `Grille ${a.grid_version} : ≥ 70 favorable, 50 à 69 réservé, < 50 défavorable. La recommandation éclaire le comité, elle ne décide pas.`)))),
+    el("div", { class: "panel reveal" }, el("h3", {}, "Ratios et critères (calculés en code)"), el("table", {}, a.criteria.map(c => el("tr", {}, el("th", {}, c.label),
+      el("td", {}, el("b", {}, c.display), " · ", `${c.points}/${c.max_points}`, el("div", { class: "drop-hint" }, c.comment)))))),
+    el("div", { class: "panel reveal" }, el("h3", {}, "Note de synthèse", el("span", { class: "badge " + (n.source === "llm" ? "ok" : "warn") }, n.source === "llm" ? "LLM" : "Modèle fixe")),
+      el("div", { class: "note" }, n.summary),
+      n.strengths.length ? el("div", {}, el("h3", { style: "margin-top:12px" }, "Points forts"), el("ul", {}, n.strengths.map(x => el("li", {}, x)))) : null,
+      n.concerns.length ? el("div", {}, el("h3", { style: "margin-top:12px" }, "Points de vigilance"), el("ul", {}, n.concerns.map(x => el("li", {}, x)))) : null,
+      el("div", { class: "drop-hint", style: "margin-top:10px" }, source + (n.rejected_numbers.length ? ` (nombres rejetés : ${n.rejected_numbers.join(", ")})` : ""))),
+  ];
+  if (i.status === "analyzed") parts.push(committeeBox(i));
+  else if (i.status === "approved" || i.status === "rejected") {
+    const d = i.decisions.at(-1);
+    parts.push(el("div", { class: "verdict reveal " + (i.status === "approved" ? "ok" : "bad") }, el("h3", {}, i.status === "approved" ? "Subvention approuvée par le comité" : "Demande rejetée par le comité"),
+      el("span", {}, `${d.author} : ${d.justification}`)));
+  }
+  badge("b6", i.status === "approved" ? "Approuvé" : i.status === "rejected" ? "Rejeté" : "Décision du comité attendue", i.status === "approved");
+  put($("r6"), ...parts);
+}
+function committeeBox(i) {
+  const reviewer = el("input", { value: "comite-demo", "aria-label": "Membre du comité" });
+  const reason = el("input", { placeholder: "Motif de la décision", "aria-label": "Justification" });
+  const decide = approve => async () => {
+    try { state.intake = await post(`/api/analysis/${i.dossier_id}/decision`, { reviewer_id: reviewer.value, approve, justification: reason.value }); renderIntake(); toast("Décision du comité enregistrée.", "ok"); }
+    catch (error) { toast(error.message, "error"); }
+  };
+  const ok = el("button", { class: "btn success", type: "button" }, "Approuver la subvention");
+  const no = el("button", { class: "btn secondary", type: "button" }, "Rejeter");
+  ok.onclick = () => busy(ok, "Enregistrement…", decide(true)); no.onclick = () => busy(no, "Enregistrement…", decide(false));
+  return el("div", { class: "panel reveal" }, el("h3", {}, "Décision du comité"),
+    el("div", { class: "review" }, el("label", {}, "Membre du comité", reviewer), el("label", {}, "Justification", reason), el("div", { class: "decision-row" }, ok, no)));
 }
 function missingBox(i) {
   const zones = i.missing_pieces.map(type => dropzone({ id: "missing_" + type, title: PIECE_LABELS[type] || type, hint: "PDF demandé par la relance", accept: "application/pdf", type: "pdf" }));
@@ -735,9 +822,9 @@ async function init() {
   try {
     state.manifest = await api("/api/samples");
     $("folder").textContent = "Exemples : " + state.manifest.folder;
-    for (const group of [["identite", "Cas d'identité"], ["reponse_client", "Cas de réponse client"], ["intake", "Cas de l'agent Intake (Box 2)"]]) {
+    for (const group of [["startup", "Startup de référence"], ["identite", "Cas d'identité"], ["reponse_client", "Cas de réponse client"], ["intake", "Cas de l'agent Intake (Box 2)"]]) {
       const optgroup = el("optgroup", { label: group[1] });
-      state.manifest.cases.filter(c => c.category === group[0]).forEach(c => optgroup.append(el("option", { value: c.name }, c.name.replaceAll("_", " ") + (c.category === "intake" ? " · Box 2 : " + c.expected_intake.rules.join(", ") : c.expected_issues.length ? " · à signaler" : " · conforme"))));
+      state.manifest.cases.filter(c => c.category === group[0]).forEach(c => optgroup.append(el("option", { value: c.name }, (c.category === "startup" ? "FOC · dossier complet jusqu'à l'analyse" : c.name.replaceAll("_", " ")) + (c.category === "startup" ? "" : c.category === "intake" ? " · Box 2 : " + c.expected_intake.rules.join(", ") : c.expected_issues.length ? " · à signaler" : " · conforme"))));
       $("sample").append(optgroup);
     }
   } catch (error) { toast(error.message, "error"); }
