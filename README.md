@@ -65,6 +65,8 @@ Après l'analyse : KYC du dirigeant, bénéficiaires effectifs, criblage sanctio
 
 Dossier de référence complet et prérempli pour tout le projet : [fixtures/startups/README-FOC.md](fixtures/startups/README-FOC.md). Dans la démo : menu « Startup de référence ».
 
+Exemple secondaire : la startup fictive FICT-ENT-001 ([fixtures/startups/FICT-ENT-001.json](fixtures/startups/FICT-ENT-001.json)), un dossier simple (R9) et sa variante sensible (devis à plus de 30 % du chiffre d'affaires, R7), testés dans `tests/test_startups.py`. La référence commune reste FOC.
+
 ## Tests
 
 `pytest` est configuré dans `pyproject.toml`, avec `packages/` ajouté au chemin d'import. Les tests vérifient :
