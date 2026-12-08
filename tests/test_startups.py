@@ -1,4 +1,7 @@
-"""Vérifie les startups fictives : chargement, limites du fonds, équilibre du budget et rejeu Box 1 puis Box 2."""
+"""Exemple secondaire FICT-ENT-001 : chargement, limites du fonds, équilibre du budget et rejeu Box 1 puis Box 2.
+
+La startup de référence commune du projet est FOC (voir tests/test_foc.py).
+"""
 
 import json
 from datetime import datetime, time, timezone
